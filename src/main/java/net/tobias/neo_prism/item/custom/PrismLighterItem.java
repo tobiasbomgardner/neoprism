@@ -18,10 +18,11 @@ import net.minecraft.world.level.block.CandleCakeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.tobias.neo_prism.config.ModConfigHandler;
 
 public class PrismLighterItem extends Item {
-    public PrismLighterItem(Properties pProperties) {
-        super(pProperties);
+    public PrismLighterItem(Properties properties) {
+        super(properties.durability(ModConfigHandler.COMMON.items.prismatic.toolsAndWeapons.prismLighter.durability));
     }
 
     @Override

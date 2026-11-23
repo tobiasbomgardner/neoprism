@@ -15,18 +15,13 @@ import net.minecraftforge.client.model.generators.ModelFile;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
-import net.tobias.neo_prism.Neo_Prism;
-import net.tobias.neo_prism.block.ModBlocks;
-import net.tobias.neo_prism.item.ModItems;
-import net.tobias.neo_prism.item.ModSpawnEggs;
+import net.tobias.neo_prism.NeoPrism;
 
 import java.util.LinkedHashMap;
 
-import static net.minecraft.world.item.ArmorItem.Type.CHESTPLATE;
-
 public class ModItemModelProvider extends ItemModelProvider {
     public ModItemModelProvider(PackOutput output, ExistingFileHelper existingFileHelper) {
-        super(output, Neo_Prism.MOD_ID, existingFileHelper);
+        super(output, NeoPrism.MOD_ID, existingFileHelper);
     }
 
     private static LinkedHashMap<ResourceKey<TrimMaterial>, Float> trimMaterials = new LinkedHashMap<>();
@@ -52,7 +47,7 @@ public class ModItemModelProvider extends ItemModelProvider {
     }
 
     private void trimmedArmorItem(RegistryObject<Item> itemRegistryObject) {
-        final String MOD_ID = Neo_Prism.MOD_ID;
+        final String MOD_ID = NeoPrism.MOD_ID;
 
         if (itemRegistryObject.get() instanceof ArmorItem armorItem) {
             trimMaterials.entrySet().forEach(entry -> {
@@ -93,12 +88,12 @@ public class ModItemModelProvider extends ItemModelProvider {
     private ItemModelBuilder simpleItem(RegistryObject<Item> item) {
         return withExistingParent(item.getId().getPath(),
                 new ResourceLocation("item/generated")).texture("layer0",
-                new ResourceLocation(Neo_Prism.MOD_ID, "item/" + item.getId().getPath()));
+                new ResourceLocation(NeoPrism.MOD_ID, "item/" + item.getId().getPath()));
     }
     public ItemModelBuilder simpleBlockItem(RegistryObject<Block> item) {
         return withExistingParent(item.getId().getPath(),
                 new ResourceLocation("item/generated")).texture("layer0",
-                new ResourceLocation(Neo_Prism.MOD_ID, "item/" + item.getId().getPath()));
+                new ResourceLocation(NeoPrism.MOD_ID, "item/" + item.getId().getPath()));
     }
     public void evenSimplerBlockItem(RegistryObject<Block> block) {
         String location = ForgeRegistries.BLOCKS.getKey(block.get()).toString().split(":")[1];
@@ -112,14 +107,14 @@ public class ModItemModelProvider extends ItemModelProvider {
     }
     public void fenceItem(RegistryObject<Block> block, RegistryObject<Block> baseBlock) {
         this.withExistingParent(ForgeRegistries.BLOCKS.getKey(block.get()).getPath(), mcLoc("block/fence_inventory"))
-                .texture("texture", new ResourceLocation(Neo_Prism.MOD_ID, "block/" + ForgeRegistries.BLOCKS.getKey(baseBlock.get()).getPath()));
+                .texture("texture", new ResourceLocation(NeoPrism.MOD_ID, "block/" + ForgeRegistries.BLOCKS.getKey(baseBlock.get()).getPath()));
     }
     public void buttonItem(RegistryObject<Block> block, RegistryObject<Block> baseBlock) {
         this.withExistingParent(ForgeRegistries.BLOCKS.getKey(block.get()).getPath(), mcLoc("block/button_inventory"))
-                .texture("texture", new ResourceLocation(Neo_Prism.MOD_ID, "block/" + ForgeRegistries.BLOCKS.getKey(baseBlock.get()).getPath()));
+                .texture("texture", new ResourceLocation(NeoPrism.MOD_ID, "block/" + ForgeRegistries.BLOCKS.getKey(baseBlock.get()).getPath()));
     }
     public void wallItem(RegistryObject<Block> block, RegistryObject<Block> baseBlock) {
         this.withExistingParent(ForgeRegistries.BLOCKS.getKey(block.get()).getPath(), mcLoc("block/wall_inventory"))
-                .texture("wall", new ResourceLocation(Neo_Prism.MOD_ID, "block/" + ForgeRegistries.BLOCKS.getKey(baseBlock.get()).getPath()));
+                .texture("wall", new ResourceLocation(NeoPrism.MOD_ID, "block/" + ForgeRegistries.BLOCKS.getKey(baseBlock.get()).getPath()));
     }
 }

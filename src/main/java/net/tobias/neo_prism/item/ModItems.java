@@ -6,8 +6,9 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
-import net.tobias.neo_prism.Neo_Prism;
+import net.tobias.neo_prism.NeoPrism;
 import net.tobias.neo_prism.PrismColor;
+import net.tobias.neo_prism.config.ModConfigHandler;
 import net.tobias.neo_prism.item.custom.*;
 
 import java.util.ArrayList;
@@ -18,15 +19,14 @@ import java.util.Map;
 public class ModItems {
 
     public static final DeferredRegister<Item> ITEMS =
-            DeferredRegister.create(ForgeRegistries.ITEMS, Neo_Prism.MOD_ID);
+            DeferredRegister.create(ForgeRegistries.ITEMS, NeoPrism.MOD_ID);
 
     private static final List<String> PARTS_COMPLETE = List.of(
             "wheat","bread","shattered_shard","shard","gem",
             "helmet","chestplate","leggings","boots","sword","pickaxe","axe","shovel","hoe"
     );
     private static final List<String> PRISMATIC_PARTS_COMPLETE = List.of(
-            "gem","upgrade_template","helmet","chestplate","leggings","boots",
-            "sword","pickaxe","axe","shovel","hoe"
+            "gem","helmet","chestplate","leggings","boots", "sword","pickaxe","axe","shovel","hoe"
     );
 
     private static final List<String> PARTS_WIP = null;
@@ -42,39 +42,84 @@ public class ModItems {
 
     private static final Map<String, FoodProperties> FOOD_TYPES = new HashMap<>();
     private static final Map<String, Tier> MODDED_TIERS = new HashMap<>();
-    private static final Map<String, Tier> MINECRAFT_TIERS = new HashMap<>();
     private static final Map<String, ModArmorMaterials> ARMOR_MATERIALS = new HashMap<>();
     private static final Map<String, ArmorItem.Type> ARMOR_TYPES = new HashMap<>();
     protected static final Map<String, RegistryObject<Item>> ARMOR_ITEMS = new HashMap<>();
     protected static final Map<String, RegistryObject<Item>> MODDED_TIER_MATERIALS = new HashMap<>();
     private static final Map<String, Integer> MAX_STACK_SIZE = new HashMap<>();
+    private static final Map<String, Boolean> MOD_TIERS_ISFR = new HashMap<>();
+    private static final Map<String, Float> FLOAT_ATTACK_DAMAGE_MODIFIERS = new HashMap<>();
+    private static final Map<String, Integer> INT_ATTACK_DAMAGE_MODIFIERS = new HashMap<>();
     private static void setUpMaps() {
+        foodTypes();
+        moddedTiers();
+        armorMaterials();
+        armorTypes();
+        maxStackSize();
+        modTiersISFR();
+        floatAttackDamageModifiers();
+        intAttackDamageModifiers();
+    }
+
+    private static void foodTypes() {
         FOOD_TYPES.put("bread", ModFoods.PRISM_COLOR_BREAD);
         FOOD_TYPES.put("raw_lizard_meat", ModFoods.RAW_LIZARD_MEAT);
         FOOD_TYPES.put("cooked_lizard_meat", ModFoods.COOKED_LIZARD_MEAT);
-
-        MODDED_TIERS.put("sword", ModToolTiers.PRISMATIC);
-        MODDED_TIERS.put("pickaxe", ModToolTiers.PRISMATIC);
-        MODDED_TIERS.put("axe", ModToolTiers.PRISMATIC);
-        MODDED_TIERS.put("shovel", ModToolTiers.PRISMATIC);
-        MODDED_TIERS.put("hoe", ModToolTiers.PRISMATIC);
+    }
+    private static void moddedTiers() {
+        MODDED_TIERS.put("prismatic_sword", ModToolTiers.PRISMATIC);
+        MODDED_TIERS.put("prismatic_pickaxe", ModToolTiers.PRISMATIC);
+        MODDED_TIERS.put("prismatic_axe", ModToolTiers.PRISMATIC);
+        MODDED_TIERS.put("prismatic_shovel", ModToolTiers.PRISMATIC);
+        MODDED_TIERS.put("prismatic_hoe", ModToolTiers.PRISMATIC);
         MODDED_TIERS.put("lizard_tail_thwacker", ModToolTiers.LIZARD);
-
-        MINECRAFT_TIERS.put("sword", Tiers.DIAMOND);
-        MINECRAFT_TIERS.put("pickaxe", Tiers.DIAMOND);
-        MINECRAFT_TIERS.put("axe", Tiers.DIAMOND);
-        MINECRAFT_TIERS.put("shovel", Tiers.DIAMOND);
-        MINECRAFT_TIERS.put("hoe", Tiers.DIAMOND);
-
-        ARMOR_TYPES.put("helmet", ArmorItem.Type.HELMET);
-        ARMOR_TYPES.put("chestplate", ArmorItem.Type.CHESTPLATE);
-        ARMOR_TYPES.put("leggings", ArmorItem.Type.LEGGINGS);
-        ARMOR_TYPES.put("boots", ArmorItem.Type.BOOTS);
-        ARMOR_TYPES.put("lizard_scale_helmet", ArmorItem.Type.HELMET);
-        ARMOR_TYPES.put("lizard_scale_chestplate", ArmorItem.Type.CHESTPLATE);
-        ARMOR_TYPES.put("lizard_scale_leggings", ArmorItem.Type.LEGGINGS);
-        ARMOR_TYPES.put("lizard_scale_boots", ArmorItem.Type.BOOTS);
-
+        MODDED_TIERS.put("red_sword", ModToolTiers.RED);
+        MODDED_TIERS.put("red_pickaxe", ModToolTiers.RED);
+        MODDED_TIERS.put("red_axe", ModToolTiers.RED);
+        MODDED_TIERS.put("red_shovel", ModToolTiers.RED);
+        MODDED_TIERS.put("red_hoe", ModToolTiers.RED);
+        MODDED_TIERS.put("orange_sword", ModToolTiers.ORANGE);
+        MODDED_TIERS.put("orange_pickaxe", ModToolTiers.ORANGE);
+        MODDED_TIERS.put("orange_axe", ModToolTiers.ORANGE);
+        MODDED_TIERS.put("orange_shovel", ModToolTiers.ORANGE);
+        MODDED_TIERS.put("orange_hoe", ModToolTiers.ORANGE);
+        MODDED_TIERS.put("yellow_sword", ModToolTiers.YELLOW);
+        MODDED_TIERS.put("yellow_pickaxe", ModToolTiers.YELLOW);
+        MODDED_TIERS.put("yellow_axe", ModToolTiers.YELLOW);
+        MODDED_TIERS.put("yellow_shovel", ModToolTiers.YELLOW);
+        MODDED_TIERS.put("yellow_hoe", ModToolTiers.YELLOW);
+        MODDED_TIERS.put("green_sword", ModToolTiers.GREEN);
+        MODDED_TIERS.put("green_pickaxe", ModToolTiers.GREEN);
+        MODDED_TIERS.put("green_axe", ModToolTiers.GREEN);
+        MODDED_TIERS.put("green_shovel", ModToolTiers.GREEN);
+        MODDED_TIERS.put("green_hoe", ModToolTiers.GREEN);
+        MODDED_TIERS.put("blue_sword", ModToolTiers.BLUE);
+        MODDED_TIERS.put("blue_pickaxe", ModToolTiers.BLUE);
+        MODDED_TIERS.put("blue_axe", ModToolTiers.BLUE);
+        MODDED_TIERS.put("blue_shovel", ModToolTiers.BLUE);
+        MODDED_TIERS.put("blue_hoe", ModToolTiers.BLUE);
+        MODDED_TIERS.put("cyan_sword", ModToolTiers.CYAN);
+        MODDED_TIERS.put("cyan_pickaxe", ModToolTiers.CYAN);
+        MODDED_TIERS.put("cyan_axe", ModToolTiers.CYAN);
+        MODDED_TIERS.put("cyan_shovel", ModToolTiers.CYAN);
+        MODDED_TIERS.put("cyan_hoe", ModToolTiers.CYAN);
+        MODDED_TIERS.put("purple_sword", ModToolTiers.PURPLE);
+        MODDED_TIERS.put("purple_pickaxe", ModToolTiers.PURPLE);
+        MODDED_TIERS.put("purple_axe", ModToolTiers.PURPLE);
+        MODDED_TIERS.put("purple_shovel", ModToolTiers.PURPLE);
+        MODDED_TIERS.put("purple_hoe", ModToolTiers.PURPLE);
+        MODDED_TIERS.put("pink_sword", ModToolTiers.PINK);
+        MODDED_TIERS.put("pink_pickaxe", ModToolTiers.PINK);
+        MODDED_TIERS.put("pink_axe", ModToolTiers.PINK);
+        MODDED_TIERS.put("pink_shovel", ModToolTiers.PINK);
+        MODDED_TIERS.put("pink_hoe", ModToolTiers.PINK);
+        MODDED_TIERS.put("white_sword", ModToolTiers.WHITE);
+        MODDED_TIERS.put("white_pickaxe", ModToolTiers.WHITE);
+        MODDED_TIERS.put("white_axe", ModToolTiers.WHITE);
+        MODDED_TIERS.put("white_shovel", ModToolTiers.WHITE);
+        MODDED_TIERS.put("white_hoe", ModToolTiers.WHITE);
+    }
+    private static void armorMaterials() {
         ARMOR_MATERIALS.put("red_helmet", ModArmorMaterials.RED);
         ARMOR_MATERIALS.put("red_chestplate", ModArmorMaterials.RED);
         ARMOR_MATERIALS.put("red_leggings", ModArmorMaterials.RED);
@@ -119,7 +164,18 @@ public class ModItems {
         ARMOR_MATERIALS.put("lizard_scale_chestplate", ModArmorMaterials.LIZARD_SCALE);
         ARMOR_MATERIALS.put("lizard_scale_leggings", ModArmorMaterials.LIZARD_SCALE);
         ARMOR_MATERIALS.put("lizard_scale_boots", ModArmorMaterials.LIZARD_SCALE);
-
+    }
+    private static void armorTypes() {
+        ARMOR_TYPES.put("helmet", ArmorItem.Type.HELMET);
+        ARMOR_TYPES.put("chestplate", ArmorItem.Type.CHESTPLATE);
+        ARMOR_TYPES.put("leggings", ArmorItem.Type.LEGGINGS);
+        ARMOR_TYPES.put("boots", ArmorItem.Type.BOOTS);
+        ARMOR_TYPES.put("lizard_scale_helmet", ArmorItem.Type.HELMET);
+        ARMOR_TYPES.put("lizard_scale_chestplate", ArmorItem.Type.CHESTPLATE);
+        ARMOR_TYPES.put("lizard_scale_leggings", ArmorItem.Type.LEGGINGS);
+        ARMOR_TYPES.put("lizard_scale_boots", ArmorItem.Type.BOOTS);
+    }
+    private static void maxStackSize() {
         MAX_STACK_SIZE.put("bread", 64);
         MAX_STACK_SIZE.put("raw_lizard_meat", 64);
         MAX_STACK_SIZE.put("cooked_lizard_meat", 64);
@@ -131,7 +187,6 @@ public class ModItems {
         MAX_STACK_SIZE.put("shattered_shard", 64);
         MAX_STACK_SIZE.put("shard", 64);
         MAX_STACK_SIZE.put("wheat", 64);
-        MAX_STACK_SIZE.put("upgrade_template", 64);
         MAX_STACK_SIZE.put("dart", 64);
         MAX_STACK_SIZE.put("stun_dart", 64);
         MAX_STACK_SIZE.put("dart_gun", 1);
@@ -150,6 +205,69 @@ public class ModItems {
         MAX_STACK_SIZE.put("lizard_scale_boots", 1);
         MAX_STACK_SIZE.put("lizard_tail_thwacker", 1);
     }
+    private static void modTiersISFR() {
+        MOD_TIERS_ISFR.put("prismatic_sword", true);
+        MOD_TIERS_ISFR.put("prismatic_pickaxe", true);
+        MOD_TIERS_ISFR.put("prismatic_axe", true);
+        MOD_TIERS_ISFR.put("prismatic_shovel", true);
+        MOD_TIERS_ISFR.put("prismatic_hoe", true);
+        MOD_TIERS_ISFR.put("lizard_tail_thwacker", false);
+        MOD_TIERS_ISFR.put("red_sword", false);
+        MOD_TIERS_ISFR.put("red_pickaxe", false);
+        MOD_TIERS_ISFR.put("red_axe", false);
+        MOD_TIERS_ISFR.put("red_shovel", false);
+        MOD_TIERS_ISFR.put("red_hoe", false);
+        MOD_TIERS_ISFR.put("orange_sword", false);
+        MOD_TIERS_ISFR.put("orange_pickaxe", false);
+        MOD_TIERS_ISFR.put("orange_axe", false);
+        MOD_TIERS_ISFR.put("orange_shovel", false);
+        MOD_TIERS_ISFR.put("orange_hoe", false);
+        MOD_TIERS_ISFR.put("yellow_sword", false);
+        MOD_TIERS_ISFR.put("yellow_pickaxe", false);
+        MOD_TIERS_ISFR.put("yellow_axe", false);
+        MOD_TIERS_ISFR.put("yellow_shovel", false);
+        MOD_TIERS_ISFR.put("yellow_hoe", false);
+        MOD_TIERS_ISFR.put("green_sword", false);
+        MOD_TIERS_ISFR.put("green_pickaxe", false);
+        MOD_TIERS_ISFR.put("green_axe", false);
+        MOD_TIERS_ISFR.put("green_shovel", false);
+        MOD_TIERS_ISFR.put("green_hoe", false);
+        MOD_TIERS_ISFR.put("blue_sword", false);
+        MOD_TIERS_ISFR.put("blue_pickaxe", false);
+        MOD_TIERS_ISFR.put("blue_axe", false);
+        MOD_TIERS_ISFR.put("blue_shovel", false);
+        MOD_TIERS_ISFR.put("blue_hoe", false);
+        MOD_TIERS_ISFR.put("cyan_sword", false);
+        MOD_TIERS_ISFR.put("cyan_pickaxe", false);
+        MOD_TIERS_ISFR.put("cyan_axe", false);
+        MOD_TIERS_ISFR.put("cyan_shovel", false);
+        MOD_TIERS_ISFR.put("cyan_hoe", false);
+        MOD_TIERS_ISFR.put("purple_sword", false);
+        MOD_TIERS_ISFR.put("purple_pickaxe", false);
+        MOD_TIERS_ISFR.put("purple_axe", false);
+        MOD_TIERS_ISFR.put("purple_shovel", false);
+        MOD_TIERS_ISFR.put("purple_hoe", false);
+        MOD_TIERS_ISFR.put("pink_sword", false);
+        MOD_TIERS_ISFR.put("pink_pickaxe", false);
+        MOD_TIERS_ISFR.put("pink_axe", false);
+        MOD_TIERS_ISFR.put("pink_shovel", false);
+        MOD_TIERS_ISFR.put("pink_hoe", false);
+        MOD_TIERS_ISFR.put("white_sword", false);
+        MOD_TIERS_ISFR.put("white_pickaxe", false);
+        MOD_TIERS_ISFR.put("white_axe", false);
+        MOD_TIERS_ISFR.put("white_shovel", false);
+        MOD_TIERS_ISFR.put("white_hoe", false);
+    }
+    private static void floatAttackDamageModifiers() {
+        FLOAT_ATTACK_DAMAGE_MODIFIERS.put("axe", 6.1f);
+        FLOAT_ATTACK_DAMAGE_MODIFIERS.put("shovel", 2.6f);
+    }
+    private static void intAttackDamageModifiers() {
+        INT_ATTACK_DAMAGE_MODIFIERS.put("sword", 5);
+        INT_ATTACK_DAMAGE_MODIFIERS.put("pickaxe", 3);
+        INT_ATTACK_DAMAGE_MODIFIERS.put("hoe", -5);
+        INT_ATTACK_DAMAGE_MODIFIERS.put("lizard_tail_thwacker", 5);
+    }
 
 
     public static final Map<String, RegistryObject<Item>> ALL = new HashMap<>();
@@ -163,8 +281,9 @@ public class ModItems {
         String[] itemType = id.split("_");
         if (id.equals("lizard_scale") || itemType[1].equals("shard") || id.equals("prismatic_gem")) {
             ARMOR_ITEMS.put(id, obj);
-            if (id.equals("prismatic_gem")) {
+            if (id.equals("prismatic_gem") || itemType[1].equals("shard")) {
                 MODDED_TIER_MATERIALS.put(id, obj);
+                registerUpgradeTemplates(id);
             }
         }
         if (id.equals("lizard_tail")) {
@@ -178,8 +297,9 @@ public class ModItems {
         String[] itemType = id.split("_");
             if (id.equals("lizard_scale") || itemType[1].equals("shard") || id.equals("prismatic_gem")) {
                 ARMOR_ITEMS.put(id, obj);
-                if (id.equals("prismatic_gem")) {
+                if (id.equals("prismatic_gem") || itemType[1].equals("shard")) {
                     MODDED_TIER_MATERIALS.put(id, obj);
+                    registerUpgradeTemplates(id);
                 }
             }
         if (id.equals("lizard_tail")) {
@@ -196,9 +316,9 @@ public class ModItems {
         ALL.put(id, obj);
         SORTED_ORDER_WIP.add(id);
     }
-    private static void registerSwordCOMPLETE(String id, Tier minecraftTier, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
+    private static void registerSwordCOMPLETE(String id, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
         RegistryObject<Item> obj;
-        if (minecraftTier == null & moddedTier != null) {
+        if (moddedTier != null) {
             if (isFireResistant) {
                 obj = ITEMS.register(id, () -> new SwordItem(moddedTier, attackDamageModifier,
                         attackSpeedModifier, new Item.Properties().fireResistant()));
@@ -208,21 +328,11 @@ public class ModItems {
             }
             ALL.put(id, obj);
             SORTED_ORDER_COMPLETE.add(id);
-        } else if (minecraftTier != null & moddedTier == null) {
-            if (isFireResistant) {
-                obj = ITEMS.register(id, () -> new SwordItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties().fireResistant()));
-            } else {
-                obj = ITEMS.register(id, () -> new SwordItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties()));
-            }
-            ALL.put(id, obj);
-            SORTED_ORDER_COMPLETE.add(id);
         }
     }
-    private static void registerSwordWIP(String id, Tier minecraftTier, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
+    private static void registerSwordWIP(String id, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
         RegistryObject<Item> obj;
-        if (minecraftTier == null & moddedTier != null) {
+        if (moddedTier != null) {
             if (isFireResistant) {
                 obj = ITEMS.register(id, () -> new SwordItem(moddedTier, attackDamageModifier,
                         attackSpeedModifier, new Item.Properties().fireResistant()));
@@ -232,21 +342,11 @@ public class ModItems {
             }
             ALL.put(id, obj);
             SORTED_ORDER_WIP.add(id);
-        } else if (minecraftTier != null & moddedTier == null) {
-            if (isFireResistant) {
-                obj = ITEMS.register(id, () -> new SwordItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties().fireResistant()));
-            } else {
-                obj = ITEMS.register(id, () -> new SwordItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties()));
-            }
-            ALL.put(id, obj);
-            SORTED_ORDER_WIP.add(id);
         }
     }
-    private static void registerPickaxeCOMPLETE(String id, Tier minecraftTier, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
+    private static void registerPickaxeCOMPLETE(String id, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
         RegistryObject<Item> obj;
-        if (minecraftTier == null & moddedTier != null) {
+        if (moddedTier != null) {
             if (isFireResistant) {
                 obj = ITEMS.register(id, () -> new PickaxeItem(moddedTier, attackDamageModifier,
                         attackSpeedModifier, new Item.Properties().fireResistant()));
@@ -256,21 +356,11 @@ public class ModItems {
             }
             ALL.put(id, obj);
             SORTED_ORDER_COMPLETE.add(id);
-        } else if (minecraftTier != null & moddedTier == null) {
-            if (isFireResistant) {
-                obj = ITEMS.register(id, () -> new PickaxeItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties().fireResistant()));
-            } else {
-                obj = ITEMS.register(id, () -> new PickaxeItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties()));
-            }
-            ALL.put(id, obj);
-            SORTED_ORDER_COMPLETE.add(id);
         }
     }
-    private static void registerPickaxeWIP(String id, Tier minecraftTier, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
+    private static void registerPickaxeWIP(String id, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
         RegistryObject<Item> obj;
-        if (minecraftTier == null & moddedTier != null) {
+        if (moddedTier != null) {
             if (isFireResistant) {
                 obj = ITEMS.register(id, () -> new PickaxeItem(moddedTier, attackDamageModifier,
                         attackSpeedModifier, new Item.Properties().fireResistant()));
@@ -280,21 +370,11 @@ public class ModItems {
             }
             ALL.put(id, obj);
             SORTED_ORDER_WIP.add(id);
-        } else if (minecraftTier != null & moddedTier == null) {
-            if (isFireResistant) {
-                obj = ITEMS.register(id, () -> new PickaxeItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties().fireResistant()));
-            } else {
-                obj = ITEMS.register(id, () -> new PickaxeItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties()));
-            }
-            ALL.put(id, obj);
-            SORTED_ORDER_WIP.add(id);
         }
     }
-    private static void registerAxeCOMPLETE(String id, Tier minecraftTier, Tier moddedTier, float attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
+    private static void registerAxeCOMPLETE(String id, Tier moddedTier, float attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
         RegistryObject<Item> obj;
-        if (minecraftTier == null & moddedTier != null) {
+        if (moddedTier != null) {
             if (isFireResistant) {
                 obj = ITEMS.register(id, () -> new AxeItem(moddedTier, attackDamageModifier,
                         attackSpeedModifier, new Item.Properties().fireResistant()));
@@ -304,21 +384,11 @@ public class ModItems {
             }
             ALL.put(id, obj);
             SORTED_ORDER_COMPLETE.add(id);
-        } else if (minecraftTier != null & moddedTier == null) {
-            if (isFireResistant) {
-                obj = ITEMS.register(id, () -> new AxeItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties().fireResistant()));
-            } else {
-                obj = ITEMS.register(id, () -> new AxeItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties()));
-            }
-            ALL.put(id, obj);
-            SORTED_ORDER_COMPLETE.add(id);
         }
     }
-    private static void registerAxeWIP(String id, Tier minecraftTier, Tier moddedTier, float attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
+    private static void registerAxeWIP(String id, Tier moddedTier, float attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
         RegistryObject<Item> obj;
-        if (minecraftTier == null & moddedTier != null) {
+        if (moddedTier != null) {
             if (isFireResistant) {
                 obj = ITEMS.register(id, () -> new AxeItem(moddedTier, attackDamageModifier,
                         attackSpeedModifier, new Item.Properties().fireResistant()));
@@ -328,21 +398,11 @@ public class ModItems {
             }
             ALL.put(id, obj);
             SORTED_ORDER_WIP.add(id);
-        } else if (minecraftTier != null & moddedTier == null) {
-            if (isFireResistant) {
-                obj = ITEMS.register(id, () -> new AxeItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties().fireResistant()));
-            } else {
-                obj = ITEMS.register(id, () -> new AxeItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties()));
-            }
-            ALL.put(id, obj);
-            SORTED_ORDER_WIP.add(id);
         }
     }
-    private static void registerShovelCOMPLETE(String id, Tier minecraftTier, Tier moddedTier, float attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
+    private static void registerShovelCOMPLETE(String id, Tier moddedTier, float attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
         RegistryObject<Item> obj;
-        if (minecraftTier == null & moddedTier != null) {
+        if (moddedTier != null) {
             if (isFireResistant) {
                 obj = ITEMS.register(id, () -> new ShovelItem(moddedTier, attackDamageModifier,
                         attackSpeedModifier, new Item.Properties().fireResistant()));
@@ -352,21 +412,11 @@ public class ModItems {
             }
             ALL.put(id, obj);
             SORTED_ORDER_COMPLETE.add(id);
-        } else if (minecraftTier != null & moddedTier == null) {
-            if (isFireResistant) {
-                obj = ITEMS.register(id, () -> new ShovelItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties().fireResistant()));
-            } else {
-                obj = ITEMS.register(id, () -> new ShovelItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties()));
-            }
-            ALL.put(id, obj);
-            SORTED_ORDER_COMPLETE.add(id);
         }
     }
-    private static void registerShovelWIP(String id, Tier minecraftTier, Tier moddedTier, float attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
+    private static void registerShovelWIP(String id, Tier moddedTier, float attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
         RegistryObject<Item> obj;
-        if (minecraftTier == null & moddedTier != null) {
+        if (moddedTier != null) {
             if (isFireResistant) {
                 obj = ITEMS.register(id, () -> new ShovelItem(moddedTier, attackDamageModifier,
                         attackSpeedModifier, new Item.Properties().fireResistant()));
@@ -376,21 +426,11 @@ public class ModItems {
             }
             ALL.put(id, obj);
             SORTED_ORDER_WIP.add(id);
-        } else if (minecraftTier != null & moddedTier == null) {
-            if (isFireResistant) {
-                obj = ITEMS.register(id, () -> new ShovelItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties().fireResistant()));
-            } else {
-                obj = ITEMS.register(id, () -> new ShovelItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties()));
-            }
-            ALL.put(id, obj);
-            SORTED_ORDER_WIP.add(id);
         }
     }
-    private static void registerHoeCOMPLETE(String id, Tier minecraftTier, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
+    private static void registerHoeCOMPLETE(String id, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
         RegistryObject<Item> obj;
-        if (minecraftTier == null & moddedTier != null) {
+        if (moddedTier != null) {
             if (isFireResistant) {
                 obj = ITEMS.register(id, () -> new HoeItem(moddedTier, attackDamageModifier,
                         attackSpeedModifier, new Item.Properties().fireResistant()));
@@ -400,36 +440,16 @@ public class ModItems {
             }
             ALL.put(id, obj);
             SORTED_ORDER_COMPLETE.add(id);
-        } else if (minecraftTier != null & moddedTier == null) {
-            if (isFireResistant) {
-                obj = ITEMS.register(id, () -> new HoeItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties().fireResistant()));
-            } else {
-                obj = ITEMS.register(id, () -> new HoeItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties()));
-            }
-            ALL.put(id, obj);
-            SORTED_ORDER_COMPLETE.add(id);
         }
     }
-    private static void registerHoeWIP(String id, Tier minecraftTier, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
+    private static void registerHoeWIP(String id, Tier moddedTier, int attackDamageModifier, float attackSpeedModifier, boolean isFireResistant) {
         RegistryObject<Item> obj;
-        if (minecraftTier == null & moddedTier != null) {
+        if (moddedTier != null) {
             if (isFireResistant) {
                 obj = ITEMS.register(id, () -> new HoeItem(moddedTier, attackDamageModifier,
                         attackSpeedModifier, new Item.Properties().fireResistant()));
             } else {
                 obj = ITEMS.register(id, () -> new HoeItem(moddedTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties()));
-            }
-            ALL.put(id, obj);
-            SORTED_ORDER_WIP.add(id);
-        } else if (minecraftTier != null & moddedTier == null) {
-            if (isFireResistant) {
-                obj = ITEMS.register(id, () -> new HoeItem(minecraftTier, attackDamageModifier,
-                        attackSpeedModifier, new Item.Properties().fireResistant()));
-            } else {
-                obj = ITEMS.register(id, () -> new HoeItem(minecraftTier, attackDamageModifier,
                         attackSpeedModifier, new Item.Properties()));
             }
             ALL.put(id, obj);
@@ -459,57 +479,42 @@ public class ModItems {
                     if (foodType != null) {
                         registerFoodCOMPLETE(id, foodType, maxStackSize);
                     } else {
-                        Tier tierType = MINECRAFT_TIERS.get(part);
+                        Tier tierType = MODDED_TIERS.get(id);
                         if (tierType != null) {
+                            boolean isFireResistant = MOD_TIERS_ISFR.get(id);
+                            float floatAttackDamageModifier;
+                            int intAttackDamageModifier;
                             switch (part) {
                                 case "sword":
-                                    registerSwordCOMPLETE(id, tierType, null, 3, -2.4F, false);
+                                    intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                                    registerSwordCOMPLETE(id, tierType, intAttackDamageModifier, -2.3F, isFireResistant);
                                     break;
                                 case "pickaxe":
-                                    registerPickaxeCOMPLETE(id, tierType, null, 1, -2.8F, false);
+                                    intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                                    registerPickaxeCOMPLETE(id, tierType, intAttackDamageModifier, -2.7F, isFireResistant);
                                     break;
                                 case "axe":
-                                    registerAxeCOMPLETE(id, tierType, null, 5.0F, -3.0F, false);
+                                    floatAttackDamageModifier = FLOAT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                                    registerAxeCOMPLETE(id, tierType, floatAttackDamageModifier, -2.9F, isFireResistant);
                                     break;
                                 case "shovel":
-                                    registerShovelCOMPLETE(id, tierType, null, 1.5F, -3.0F, false);
+                                    floatAttackDamageModifier = FLOAT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                                    registerShovelCOMPLETE(id, tierType, floatAttackDamageModifier, -2.9F, isFireResistant);
                                     break;
                                 case "hoe":
-                                    registerHoeCOMPLETE(id, tierType, null, -3, -0.0F, false);
+                                    intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                                    registerHoeCOMPLETE(id, tierType, intAttackDamageModifier, -0.0F, isFireResistant);
                                     break;
                                 default:
                                     throw new IllegalToolException("'" + id + "' is not a valid tool or armor!");
                             }
                         } else {
-                            tierType = MODDED_TIERS.get(part);
-                            if (tierType != null) {
-                                switch (part) {
-                                    case "sword":
-                                        registerSwordCOMPLETE(id, null, tierType, 5, -2.3F, true);
-                                        break;
-                                    case "pickaxe":
-                                        registerPickaxeCOMPLETE(id, null, tierType, 3, -2.7F, true);
-                                        break;
-                                    case "axe":
-                                        registerAxeCOMPLETE(id, null, tierType, 6.1F, -2.9F, true);
-                                        break;
-                                    case "shovel":
-                                        registerShovelCOMPLETE(id, null, tierType, 2.6F, -2.9F, true);
-                                        break;
-                                    case "hoe":
-                                        registerHoeCOMPLETE(id, null, tierType, -5, -0.0F, true);
-                                        break;
-                                    default:
-                                        throw new IllegalToolException("'" + id + "' is not a valid tool or armor!");
-                                }
+                            ModArmorMaterials armorMaterial = ARMOR_MATERIALS.get(id);
+                            ArmorItem.Type armorType = ARMOR_TYPES.get(part);
+                            if (armorMaterial != null && armorType != null) {
+                                registerArmorCOMPLETE(id, armorMaterial, armorType);
                             } else {
-                                ModArmorMaterials armorMaterial = ARMOR_MATERIALS.get(id);
-                                ArmorItem.Type armorType = ARMOR_TYPES.get(part);
-                                if (armorMaterial != null && armorType != null) {
-                                    registerArmorCOMPLETE(id, armorMaterial, armorType);
-                                } else {
-                                    registerCOMPLETE(id, maxStackSize);
-                                }
+                                registerCOMPLETE(id, maxStackSize);
                             }
                         }
                     }
@@ -522,21 +527,29 @@ public class ModItems {
                 int maxStackSize = MAX_STACK_SIZE.get(part);
                 Tier tierType = MODDED_TIERS.get(part);
                 if (tierType != null) {
+                    boolean isFireResistant = MOD_TIERS_ISFR.get(id);
+                    float floatAttackDamageModifier;
+                    int intAttackDamageModifier;
                     switch (part) {
                         case "sword":
-                            registerSwordCOMPLETE(id, null, tierType, 5, -2.3F, true);
+                            intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                            registerSwordCOMPLETE(id, tierType, intAttackDamageModifier, -2.3F, isFireResistant);
                             break;
                         case "pickaxe":
-                            registerPickaxeCOMPLETE(id, null, tierType, 3, -2.7F, true);
+                            intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                            registerPickaxeCOMPLETE(id, tierType, intAttackDamageModifier, -2.7F, isFireResistant);
                             break;
                         case "axe":
-                            registerAxeCOMPLETE(id, null, tierType, 6.1F, -2.9F, true);
+                            floatAttackDamageModifier = FLOAT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                            registerAxeCOMPLETE(id, tierType, floatAttackDamageModifier, -2.9F, isFireResistant);
                             break;
                         case "shovel":
-                            registerShovelCOMPLETE(id, null, tierType, 2.6F, -2.9F, true);
+                            floatAttackDamageModifier = FLOAT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                            registerShovelCOMPLETE(id, tierType, floatAttackDamageModifier, -2.9F, isFireResistant);
                             break;
                         case "hoe":
-                            registerHoeCOMPLETE(id, null, tierType, -5, -0.0F, true);
+                            intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                            registerHoeCOMPLETE(id, tierType, intAttackDamageModifier, -0.0F, isFireResistant);
                             break;
                         default:
                             throw new IllegalToolException("'" + id + "' is not a valid tool or armor!");
@@ -566,7 +579,9 @@ public class ModItems {
                     } else {
                         Tier tier = MODDED_TIERS.get(id);
                         if (tier != null) {
-                            registerSwordCOMPLETE(id, null, tier, 5, -3.5f, false);
+                            boolean isFireResistant = MOD_TIERS_ISFR.get(id);
+                            int intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(id);
+                            registerSwordCOMPLETE(id, tier, intAttackDamageModifier, -3.5f, isFireResistant);
                         } else {
                             registerCOMPLETE(id, maxStackSize);
                         }
@@ -587,57 +602,42 @@ public class ModItems {
                     if (foodType != null) {
                         registerFoodWIP(id, foodType, maxStackSize);
                     } else {
-                        Tier tierType = MINECRAFT_TIERS.get(part);
+                        Tier tierType = MODDED_TIERS.get(id);
                         if (tierType != null) {
+                            boolean isFireResistant = MOD_TIERS_ISFR.get(id);
+                            float floatAttackDamageModifier;
+                            int intAttackDamageModifier;
                             switch (part) {
                                 case "sword":
-                                    registerSwordWIP(id, tierType, null, 3, -2.4F, false);
+                                    intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                                    registerSwordWIP(id, tierType, intAttackDamageModifier, -2.3F, isFireResistant);
                                     break;
                                 case "pickaxe":
-                                    registerPickaxeWIP(id, tierType, null, 1, -2.8F, false);
+                                    intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                                    registerPickaxeWIP(id, tierType, intAttackDamageModifier, -2.7F, isFireResistant);
                                     break;
                                 case "axe":
-                                    registerAxeWIP(id, tierType, null, 5.0F, -3.0F, false);
+                                    floatAttackDamageModifier = FLOAT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                                    registerAxeWIP(id, tierType, floatAttackDamageModifier, -2.9F, isFireResistant);
                                     break;
                                 case "shovel":
-                                    registerShovelWIP(id, tierType, null, 1.5F, -3.0F, false);
+                                    floatAttackDamageModifier = FLOAT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                                    registerShovelWIP(id, tierType, floatAttackDamageModifier, -2.9F, isFireResistant);
                                     break;
                                 case "hoe":
-                                    registerHoeWIP(id, tierType, null, -3, -0.0F, false);
+                                    intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                                    registerHoeWIP(id, tierType, intAttackDamageModifier, -0.0F, isFireResistant);
                                     break;
                                 default:
                                     throw new IllegalToolException("'" + id + "' is not a valid tool or armor!");
                             }
                         } else {
-                            tierType = MODDED_TIERS.get(part);
-                            if (tierType != null) {
-                                switch (part) {
-                                    case "sword":
-                                        registerSwordWIP(id, null, tierType, 5, -2.3F, true);
-                                        break;
-                                    case "pickaxe":
-                                        registerPickaxeWIP(id, null, tierType, 3, -2.7F, true);
-                                        break;
-                                    case "axe":
-                                        registerAxeWIP(id, null, tierType, 6.1F, -2.9F, true);
-                                        break;
-                                    case "shovel":
-                                        registerShovelWIP(id, null, tierType, 2.6F, -2.9F, true);
-                                        break;
-                                    case "hoe":
-                                        registerHoeWIP(id, null, tierType, -5, -0.0F, true);
-                                        break;
-                                    default:
-                                        throw new IllegalToolException("'" + id + "' is not a valid tool or armor!");
-                                }
+                            ModArmorMaterials armorMaterial = ARMOR_MATERIALS.get(id);
+                            ArmorItem.Type armorType = ARMOR_TYPES.get(part);
+                            if (armorMaterial != null && armorType != null) {
+                                registerArmorWIP(id, armorMaterial, armorType);
                             } else {
-                                ModArmorMaterials armorMaterial = ARMOR_MATERIALS.get(id);
-                                ArmorItem.Type armorType = ARMOR_TYPES.get(part);
-                                if (armorMaterial != null && armorType != null) {
-                                    registerArmorWIP(id, armorMaterial, armorType);
-                                } else {
-                                    registerWIP(id, maxStackSize);
-                                }
+                                registerWIP(id, maxStackSize);
                             }
                         }
                     }
@@ -650,21 +650,29 @@ public class ModItems {
                 int maxStackSize = MAX_STACK_SIZE.get(part);
                 Tier tierType = MODDED_TIERS.get(part);
                 if (tierType != null) {
+                    boolean isFireResistant = MOD_TIERS_ISFR.get(id);
+                    float floatAttackDamageModifier;
+                    int intAttackDamageModifier;
                     switch (part) {
                         case "sword":
-                            registerSwordWIP(id, null, tierType, 5, -2.3F, true);
+                            intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                            registerSwordWIP(id, tierType, intAttackDamageModifier, -2.3F, isFireResistant);
                             break;
                         case "pickaxe":
-                            registerPickaxeWIP(id, null, tierType, 3, -2.7F, true);
+                            intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                            registerPickaxeWIP(id, tierType, intAttackDamageModifier, -2.7F, isFireResistant);
                             break;
                         case "axe":
-                            registerAxeWIP(id, null, tierType, 6.1F, -2.9F, true);
+                            floatAttackDamageModifier = FLOAT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                            registerAxeWIP(id, tierType, floatAttackDamageModifier, -2.9F, isFireResistant);
                             break;
                         case "shovel":
-                            registerShovelWIP(id, null, tierType, 2.6F, -2.9F, true);
+                            floatAttackDamageModifier = FLOAT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                            registerShovelWIP(id, tierType, floatAttackDamageModifier, -2.9F, isFireResistant);
                             break;
                         case "hoe":
-                            registerHoeWIP(id, null, tierType, -5, -0.0F, true);
+                            intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(part);
+                            registerHoeWIP(id, tierType, intAttackDamageModifier, -0.0F, isFireResistant);
                             break;
                         default:
                             throw new IllegalToolException("'" + id + "' is not a valid tool or armor!");
@@ -694,7 +702,9 @@ public class ModItems {
                     } else {
                         Tier tier = MODDED_TIERS.get(id);
                         if (tier != null) {
-                            registerSwordWIP(id, null, tier, 5, -3.5f, false);
+                            boolean isFireResistant = MOD_TIERS_ISFR.get(id);
+                            int intAttackDamageModifier = INT_ATTACK_DAMAGE_MODIFIERS.get(id);
+                            registerSwordWIP(id, tier, intAttackDamageModifier, -3.5f, isFireResistant);
                         } else {
                             registerWIP(id, maxStackSize);
                         }
@@ -727,7 +737,7 @@ public class ModItems {
     }
 
     private static void registerPrismLighter() {
-        RegistryObject<Item> obj = ITEMS.register("prism_lighter", () -> new PrismLighterItem(new Item.Properties().durability(100)));
+        RegistryObject<Item> obj = ITEMS.register("prism_lighter", () -> new PrismLighterItem(new Item.Properties()));
         ALL.put("prism_lighter", obj);
         SORTED_ORDER_WIP.add("prism_lighter");
     }
@@ -735,5 +745,14 @@ public class ModItems {
         RegistryObject<Item> obj = ITEMS.register("lizard_tail_spike", () -> new LizardTailSpikeItem(new Item.Properties().stacksTo(64)));
         ALL.put("lizard_tail_spike", obj);
         SORTED_ORDER_WIP.add("lizard_tail_spike");
+    }
+    private static void registerUpgradeTemplates(String referenceID) {
+        if (!referenceID.isEmpty()) {
+            if (referenceID.equals("prismatic_gem")) {
+                RegistryObject<Item> PRISMATIC_UST = ITEMS.register("prismatic_upgrade_smithing_template", ModSmithingTemplates::createPrismaticUpgradeTemplate);
+                ALL.put("prismatic_upgrade_smithing_template", PRISMATIC_UST);
+                SORTED_ORDER_COMPLETE.add("prismatic_upgrade_smithing_template");
+            }
+        }
     }
 }

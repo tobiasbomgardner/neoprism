@@ -5,7 +5,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.phys.Vec3;
-import net.tobias.neo_prism.entity.entities.ShardLizardScout;
+import net.tobias.neo_prism.entity.entities.mobs.shardlizards.ShardLizardScout;
 
 public class ShardLizardScoutAttackGoal extends MeleeAttackGoal {
     private final ShardLizardScout entity;
@@ -56,7 +56,7 @@ public class ShardLizardScoutAttackGoal extends MeleeAttackGoal {
             resetAttackCooldown();
             shouldCountTillNextAttack = false;
             entity.setIsAttacking(false);
-            entity.attackAnimationTicks = 0;
+            entity.attackAnimTicks = 0;
         }
     }
 

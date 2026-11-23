@@ -15,8 +15,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.tobias.neo_prism.config.ModConfigHandler;
 import net.tobias.neo_prism.effects.ModEffects;
 import net.tobias.neo_prism.entity.ModEntities;
+import net.tobias.neo_prism.item.ModItems;
 
 public class ShardLizardTailSpike extends AbstractArrow {
     private static final EntityDataAccessor<Integer> VARIANT =
@@ -28,14 +30,14 @@ public class ShardLizardTailSpike extends AbstractArrow {
 
     public ShardLizardTailSpike(Level level, LivingEntity shooter) {
         super(ModEntities.SHARD_LIZARD_TAIL_SPIKE.get(), shooter, level);
-        this.setOwner(shooter);
-        this.pickup = Pickup.DISALLOWED;
-        this.setBaseDamage(3.0d);
+        setOwner(shooter);
+        pickup = Pickup.ALLOWED;
+        setBaseDamage(ModConfigHandler.COMMON.mobs.projectiles.shardLizardTailSpike.baseDamage.get());
     }
 
     @Override
     protected ItemStack getPickupItem() {
-        return ItemStack.EMPTY;
+        return ModItems.get("lizard_tail_spike").get().getDefaultInstance();
     }
 
     @Override
@@ -46,7 +48,7 @@ public class ShardLizardTailSpike extends AbstractArrow {
 
         Entity hitEntity = hit.getEntity();
         if (getVariant() == 0 && hitEntity instanceof LivingEntity livingEntity) {
-            if (random.nextFloat() < 0.25f) {
+            if (random.nextFloat() < ModConfigHandler.COMMON.mobs.projectiles.shardLizardTailSpike.paralysisApplicationChance.get()) {
                 livingEntity.addEffect(new MobEffectInstance(ModEffects.PARALYSIS.get(), 10 * 20, 0));
             }
         }

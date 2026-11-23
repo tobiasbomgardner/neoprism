@@ -10,7 +10,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
-import net.tobias.neo_prism.entity.entities.ShardLizardCharger;
+import net.tobias.neo_prism.entity.entities.mobs.shardlizards.ShardLizardCharger;
 import org.joml.Vector3f;
 
 import java.util.EnumSet;
@@ -46,7 +46,7 @@ public class ShardLizardChargerAttackGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = entity.getTarget();
-        return target != null && target.isAlive() && !entity.isCustomDying();
+        return target != null && target.isAlive() && !entity.isDying();
     }
 
     @Override

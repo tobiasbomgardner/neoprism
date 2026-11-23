@@ -6,7 +6,7 @@ import mezz.jei.api.registration.IGuiHandlerRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.resources.ResourceLocation;
-import net.tobias.neo_prism.Neo_Prism;
+import net.tobias.neo_prism.NeoPrism;
 
 @JeiPlugin
 public class JEINeoPrismPlugin implements IModPlugin {
@@ -27,6 +27,6 @@ public class JEINeoPrismPlugin implements IModPlugin {
 
     @Override
     public ResourceLocation getPluginUid() {
-        return new ResourceLocation(Neo_Prism.MOD_ID, "jei_plugin");
+        return new ResourceLocation(NeoPrism.MOD_ID, "jei_plugin");
     }
 }

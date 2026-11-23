@@ -7,10 +7,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.tobias.neo_prism.Neo_Prism;
+import net.tobias.neo_prism.NeoPrism;
 import net.tobias.neo_prism.effects.ModEffects;
 
-@Mod.EventBusSubscriber(modid = Neo_Prism.MOD_ID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = NeoPrism.MOD_ID, value = Dist.CLIENT)
 public class ModClientEvents {
     private static final String PARALYSIS_LOCK_YAW_KEY = "neo_prism_paralysis_lock_yaw";
     private static final String PARALYSIS_LOCK_PITCH_KEY = "neo_prism_paralysis_lock_pitch";

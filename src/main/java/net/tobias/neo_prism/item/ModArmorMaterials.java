@@ -5,7 +5,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.tobias.neo_prism.Neo_Prism;
+import net.tobias.neo_prism.NeoPrism;
 
 import java.util.function.Supplier;
 
@@ -37,8 +37,8 @@ public enum ModArmorMaterials implements ArmorMaterial {
     WHITE("white", 33, new int[]{ 3, 8, 6, 3 }, 25,
             SoundEvents.ARMOR_EQUIP_DIAMOND, 2f, 0f,
             () -> Ingredient.of(ModItems.ARMOR_ITEMS.get("white_shard").get())),
-    LIZARD_SCALE("lizard_scale", 30, new int[]{ 3, 8, 6, 3 }, 20,
-            SoundEvents.ARMOR_EQUIP_DIAMOND, 1f, 0f,
+    LIZARD_SCALE("lizard_scale", 33, new int[]{ 3, 8, 6, 3 }, 20,
+            SoundEvents.ARMOR_EQUIP_DIAMOND, 2.5f, 0.5f,
             () -> Ingredient.of(ModItems.ARMOR_ITEMS.get("lizard_scale").get())),
     PRISMATIC("prismatic", 57, new int[]{ 5, 10, 8, 4 }, 25,
             SoundEvents.ARMOR_EQUIP_NETHERITE, 3.5f, 1f,
@@ -95,7 +95,7 @@ public enum ModArmorMaterials implements ArmorMaterial {
 
     @Override
     public String getName() {
-        return Neo_Prism.MOD_ID + ":" + this.name;
+        return NeoPrism.MOD_ID + ":" + this.name;
     }
 
     @Override

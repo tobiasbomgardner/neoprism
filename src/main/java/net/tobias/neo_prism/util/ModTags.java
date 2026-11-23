@@ -6,7 +6,7 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
-import net.tobias.neo_prism.Neo_Prism;
+import net.tobias.neo_prism.NeoPrism;
 
 public class ModTags {
     public static class Blocks {
@@ -23,13 +23,13 @@ public class ModTags {
         public static final TagKey<Block> NEEDS_LIZARD_TOOL = tag("needs_lizard_tool");
 
         private static TagKey<Block> tag(String name) {
-            return BlockTags.create(new ResourceLocation(Neo_Prism.MOD_ID, name));
+            return BlockTags.create(new ResourceLocation(NeoPrism.MOD_ID, name));
         }
     }
 
     public static class Items {
         private static TagKey<Item> tag(String name) {
-            return ItemTags.create(new ResourceLocation(Neo_Prism.MOD_ID, name));
+            return ItemTags.create(new ResourceLocation(NeoPrism.MOD_ID, name));
         }
     }
 }

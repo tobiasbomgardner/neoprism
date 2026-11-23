@@ -5,14 +5,14 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
-import net.tobias.neo_prism.Neo_Prism;
+import net.tobias.neo_prism.NeoPrism;
 
 public class ModEffects {
     public static final DeferredRegister<MobEffect> EFFECTS;
     public static final RegistryObject<MobEffect> PARALYSIS;
 
     static {
-        EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, Neo_Prism.MOD_ID);
+        EFFECTS = DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, NeoPrism.MOD_ID);
         PARALYSIS = EFFECTS.register("paralysis", ParalysisEffect::new);
     }
 

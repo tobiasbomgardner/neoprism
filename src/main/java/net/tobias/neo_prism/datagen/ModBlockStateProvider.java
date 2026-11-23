@@ -5,13 +5,11 @@ import net.minecraft.world.level.block.*;
 import net.minecraftforge.client.model.generators.BlockStateProvider;
 import net.minecraftforge.common.data.ExistingFileHelper;
 import net.minecraftforge.registries.RegistryObject;
-import net.tobias.neo_prism.Neo_Prism;
-import net.tobias.neo_prism.block.ModBlocks;
-import net.tobias.neo_prism.item.ModItems;
+import net.tobias.neo_prism.NeoPrism;
 
 public class ModBlockStateProvider extends BlockStateProvider {
     public ModBlockStateProvider(PackOutput output, ExistingFileHelper exFileHelper) {
-        super(output, Neo_Prism.MOD_ID, exFileHelper);
+        super(output, NeoPrism.MOD_ID, exFileHelper);
     }
 
     @Override

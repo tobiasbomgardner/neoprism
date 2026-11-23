@@ -4,7 +4,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.tobias.neo_prism.entity.entities.ShardLizardSlasher;
+import net.tobias.neo_prism.entity.entities.mobs.shardlizards.ShardLizardSlasher;
 
 public class ShardLizardSlasherAttackGoal extends MeleeAttackGoal {
     private final ShardLizardSlasher entity;
@@ -57,7 +57,7 @@ public class ShardLizardSlasherAttackGoal extends MeleeAttackGoal {
             }
             boolean attackFinished = entity.advanceAttackAnimation();
 
-            if (!entity.hasAttackDamageApplied() && entity.attackAnimationTicks >= entity.getAttackDamageTick()) {
+            if (!entity.hasAttackDamageApplied() && entity.attackAnimTicks >= entity.getAttackDamageTick()) {
                 mob.getLookControl().setLookAt(enemy.getX(), enemy.getEyeY(), enemy.getZ());
                 performAttack(enemy);
                 entity.setAttackDamageApplied(true);
@@ -81,7 +81,7 @@ public class ShardLizardSlasherAttackGoal extends MeleeAttackGoal {
         resetAttackCooldown();
         shouldCountTillNextAttack = false;
         entity.setIsAttacking(false);
-        entity.attackAnimationTicks = 0;
+        entity.attackAnimTicks = 0;
     }
 
     private boolean isEnemyWithinAttackDistance(LivingEntity enemy, double distToEnemySqr) {

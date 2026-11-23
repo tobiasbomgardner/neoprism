@@ -6,7 +6,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraftforge.common.data.DatapackBuiltinEntriesProvider;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.tobias.neo_prism.Neo_Prism;
+import net.tobias.neo_prism.NeoPrism;
 import net.tobias.neo_prism.worldgen.ModBiomeModifiers;
 import net.tobias.neo_prism.worldgen.ModConfiguredFeatures;
 import net.tobias.neo_prism.worldgen.ModPlacedFeatures;
@@ -21,6 +21,6 @@ public class ModWorldGenProvider extends DatapackBuiltinEntriesProvider {
             .add(ForgeRegistries.Keys.BIOME_MODIFIERS, ModBiomeModifiers::bootstrap);
 
     public ModWorldGenProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-        super(output, registries, BUILDER, Set.of(Neo_Prism.MOD_ID));
+        super(output, registries, BUILDER, Set.of(NeoPrism.MOD_ID));
     }
 }

@@ -3,11 +3,12 @@ package net.tobias.neo_prism.event;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.tobias.neo_prism.Neo_Prism;
+import net.tobias.neo_prism.NeoPrism;
 import net.tobias.neo_prism.entity.ModEntities;
-import net.tobias.neo_prism.entity.entities.*;
+import net.tobias.neo_prism.entity.entities.mobs.miniboss.ShardLizardCommander;
+import net.tobias.neo_prism.entity.entities.mobs.shardlizards.*;
 
-@Mod.EventBusSubscriber(modid = Neo_Prism.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
+@Mod.EventBusSubscriber(modid = NeoPrism.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public class ModEventBusEvents {
     @SubscribeEvent
     public static void registerAttributes(EntityAttributeCreationEvent event) {

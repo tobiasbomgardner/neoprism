@@ -2,11 +2,9 @@ package net.tobias.neo_prism.datagen;
 
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
-import net.minecraft.tags.BlockTags;
 import net.minecraftforge.common.data.BlockTagsProvider;
 import net.minecraftforge.common.data.ExistingFileHelper;
-import net.tobias.neo_prism.Neo_Prism;
-import net.tobias.neo_prism.block.ModBlocks;
+import net.tobias.neo_prism.NeoPrism;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.concurrent.CompletableFuture;
@@ -14,7 +12,7 @@ import java.util.concurrent.CompletableFuture;
 public class ModBlockTagGenerator extends BlockTagsProvider {
     public ModBlockTagGenerator(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider,
                                 @Nullable ExistingFileHelper existingFileHelper) {
-        super(output, lookupProvider, Neo_Prism.MOD_ID, existingFileHelper);
+        super(output, lookupProvider, NeoPrism.MOD_ID, existingFileHelper);
     }
 
     @Override

@@ -6,7 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.tobias.neo_prism.effects.ModEffects;
-import net.tobias.neo_prism.entity.entities.ShardLizardThrasher;
+import net.tobias.neo_prism.entity.entities.mobs.shardlizards.ShardLizardThrasher;
 
 public class ShardLizardThrasherAttackGoal extends MeleeAttackGoal {
     private final ShardLizardThrasher entity;
@@ -58,7 +58,7 @@ public class ShardLizardThrasherAttackGoal extends MeleeAttackGoal {
             if (entity.getAttackType() == ShardLizardThrasher.ATTACK_COMBO) {
                 for (int i = 0; i < damageTicks.length; i++) {
                     comboDamageTicksReached = i;
-                    if (entity.attackAnimationTicks >= damageTicks[i] && damageTicks[i] > entity.getLastComboDamageTicksReached()) {
+                    if (entity.attackAnimTicks >= damageTicks[i] && damageTicks[i] > entity.getLastComboDamageTicksReached()) {
                         mob.getLookControl().setLookAt(enemy.getX(), enemy.getEyeY(), enemy.getZ());
                         performAttack(enemy, comboDamageTicksReached);
                         entity.setLastComboDamageTicksReached(damageTicks[i]);
@@ -67,7 +67,7 @@ public class ShardLizardThrasherAttackGoal extends MeleeAttackGoal {
                 }
             } else {
                 for (float tick : damageTicks) {
-                    if (!entity.hasAttackDamageApplied() && entity.attackAnimationTicks >= tick) {
+                    if (!entity.hasAttackDamageApplied() && entity.attackAnimTicks >= tick) {
                         mob.getLookControl().setLookAt(enemy.getX(), enemy.getEyeY(), enemy.getZ());
                         performAttack(enemy, comboDamageTicksReached);
                         entity.setAttackDamageApplied(true);
@@ -85,7 +85,7 @@ public class ShardLizardThrasherAttackGoal extends MeleeAttackGoal {
         resetAttackCooldown();
         shouldCountTillNextAttack = false;
         entity.setIsAttacking(false);
-        entity.attackAnimationTicks = 0;
+        entity.attackAnimTicks = 0;
     }
 
     private boolean isEnemyWithinAttackDistance(LivingEntity enemy, double distToEnemySqr) {
