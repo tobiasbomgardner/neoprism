@@ -399,24 +399,24 @@ public class ShardLizardChargerModel<T extends ShardLizardCharger> extends Hiera
 		root().getAllParts().forEach(ModelPart::resetPose);
 
 		if (entity.isDying()) {
-			animate(entity.deathAnimationState, ShardLizardChargerAnimations.DEATH, ageInTicks, 2f);
+			animate(entity.deathAnimationState, ShardLizardChargerAnimations.DEATH, ageInTicks, 2.0f);
 			return;
 		}
 
 		if (entity.isAttacking()) {
-			animate(entity.attackAnimationState, ShardLizardChargerAnimations.BITE, ageInTicks, 2f);
+			animate(entity.biteAnimationState, ShardLizardChargerAnimations.BITE, ageInTicks, 1.0f);
 			return;
 		}
 
 		applyHeadRotation(netHeadYaw, headPitch, ageInTicks);
 		boolean isMoving = limbSwingAmount > 0.01F || entity.getDeltaMovement().horizontalDistanceSqr() > 0.0001D;
 		if (isMoving) {
-			animateWalk(ShardLizardChargerAnimations.WALK, limbSwing, limbSwingAmount, 4f, 2.5f);
+			animateWalk(ShardLizardChargerAnimations.WALK, limbSwing, limbSwingAmount, 4.0f, 2.5f);
 			entity.idleAnimationState.stop();
 			return;
 		}
 
-		animate(entity.idleAnimationState, ShardLizardChargerAnimations.IDLE, ageInTicks, 2f);
+		animate(entity.idleAnimationState, ShardLizardChargerAnimations.IDLE, ageInTicks, 1.0f);
 	}
 
 	@Override

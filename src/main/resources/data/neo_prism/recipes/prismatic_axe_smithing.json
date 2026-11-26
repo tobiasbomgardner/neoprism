@@ -10,6 +10,6 @@
     "item": "neo_prism:prismatic_axe"
   },
   "template": {
-    "item": "neo_prism:prismatic_upgrade_template"
+    "item": "neo_prism:prismatic_upgrade_smithing_template"
   }
 }

@@ -1,4 +1,4 @@
-package net.tobias.neo_prism.entity.ai.shard_lizards.goals;
+package net.tobias.neo_prism.entity.ai.shard_lizards.goals.mobs.scout;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -7,13 +7,13 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.phys.Vec3;
 import net.tobias.neo_prism.entity.entities.mobs.shardlizards.ShardLizardScout;
 
-public class ShardLizardScoutAttackGoal extends MeleeAttackGoal {
+public class SLScoutAttackGoal extends MeleeAttackGoal {
     private final ShardLizardScout entity;
     private int attackDelay = 25;
     private int ticksUntilNextAttack = 10;
     private boolean shouldCountTillNextAttack = false;
 
-    public ShardLizardScoutAttackGoal(PathfinderMob mob, double speedModifier, boolean followingTargetEvenIfNotSeen) {
+    public SLScoutAttackGoal(PathfinderMob mob, double speedModifier, boolean followingTargetEvenIfNotSeen) {
         super(mob, speedModifier, followingTargetEvenIfNotSeen);
         entity = ((ShardLizardScout) mob);
     }
@@ -28,15 +28,24 @@ public class ShardLizardScoutAttackGoal extends MeleeAttackGoal {
     @Override
     public void tick() {
         super.tick();
-        if (shouldCountTillNextAttack) {
-            ticksUntilNextAttack = Math.max(ticksUntilNextAttack - 1, 0);
-        }
+        if (shouldCountTillNextAttack) ticksUntilNextAttack = Math.max(ticksUntilNextAttack - 1, 0);
     }
 
     @Override
     public void stop() {
+        entity.attackAnimTicks = 0;
         entity.setIsAttacking(false);
         super.stop();
+    }
+
+    @Override
+    public boolean canUse() {
+        return !entity.isShedingScale() && super.canUse();
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return !entity.isShedingScale() && super.canContinueToUse();
     }
 
     @Override
@@ -44,20 +53,35 @@ public class ShardLizardScoutAttackGoal extends MeleeAttackGoal {
         if (isEnemyWithinAttackDistance(enemy, distToEnemySqr)) {
             shouldCountTillNextAttack = true;
 
-            if (isTimeToStartAttackAnimation()) {
-                entity.setIsAttacking(true);
+            if (!entity.isAttacking()) {
+                if (isTimeToStartAttackAnimation()) {
+                    entity.attackAnimTicks = 0;
+                    entity.setAttackDamageApplied(false);
+                    entity.setIsAttacking(true);
+                    resetAttackCooldown();
+
+                }
+                return;
             }
 
-            if (isTimeToAttack()) {
-                mob.getLookControl().setLookAt(enemy.getX(), enemy.getEyeY(), enemy.getZ());
-                performAttack(enemy);
+            float[] damageTicks = entity.getAttackDamageTicks();
+
+            if (entity.isAttacking()) {
+                for (float tick : damageTicks) {
+                    if (!entity.hasAttackDamageApplied() && entity.attackAnimTicks >= tick) {
+                        mob.getLookControl().setLookAt(enemy.getX(), enemy.getEyeY(), enemy.getZ());
+                        performAttack(enemy);
+                        entity.setAttackDamageApplied(true);
+                        break;
+                    }
+                }
             }
-        } else {
-            resetAttackCooldown();
-            shouldCountTillNextAttack = false;
-            entity.setIsAttacking(false);
-            entity.attackAnimTicks = 0;
+            return;
         }
+
+        shouldCountTillNextAttack = false;
+        entity.setIsAttacking(false);
+        entity.attackAnimTicks = 0;
     }
 
     private boolean isEnemyWithinAttackDistance(LivingEntity enemy, double distToEnemySqr) {
@@ -83,9 +107,11 @@ public class ShardLizardScoutAttackGoal extends MeleeAttackGoal {
     }
 
     protected void performAttack(LivingEntity enemy) {
+        entity.attackAnimTicks = 0;
         resetAttackCooldown();
         mob.swing(InteractionHand.MAIN_HAND);
-        hurtWithoutKnockback(enemy, 3.0f);
+        float damage = 3.0f * entity.getConfig().attackMultiplier.get().floatValue();
+        hurtWithoutKnockback(enemy, damage);
     }
 
     private void hurtWithoutKnockback(LivingEntity target, float damage) {

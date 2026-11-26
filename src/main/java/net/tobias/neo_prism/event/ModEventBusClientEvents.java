@@ -6,8 +6,9 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.tobias.neo_prism.NeoPrism;
 import net.tobias.neo_prism.entity.client.ModModelLayers;
+import net.tobias.neo_prism.entity.client.models.miniboss.ShardLizardCommanderModel;
 import net.tobias.neo_prism.entity.client.models.mobs.*;
-import net.tobias.neo_prism.entity.client.models.mobs.miniboss.ShardLizardCommanderModel;
+
 
 @Mod.EventBusSubscriber(modid = NeoPrism.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ModEventBusClientEvents {

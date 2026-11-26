@@ -36,10 +36,14 @@ public class ShardLizardSpikeThrower extends AbstractShardLizard implements Rang
         DEATH_ANIM_TICKS = 45;
     }
 
+    public ModConfigHandler.Common.Mob.ShardLizards.SpikeThrower getConfig() {
+        return super.getBaseConfig().spikeThrower;
+    }
+
     @Override
     public void onAddedToWorld() {
         super.onAddedToWorld();
-        EntityUtil.applyHealthMultiplier(this, ModConfigHandler.COMMON.mobs.shardLizards.spikeThrower.hpMultiplier.get());
+        EntityUtil.applyHealthMultiplier(this, getConfig().hpMultiplier.get());
     }
 
     @Override
@@ -49,7 +53,7 @@ public class ShardLizardSpikeThrower extends AbstractShardLizard implements Rang
 
     @Override
     public void performRangedAttack(LivingEntity target, float distanceFactor) {
-        if (target == null || isDying()) return;
+        if (targetIsNull() || isDying()) return;
 
         if (isAttacking()) {
             queuedSpikeTarget = target;
@@ -67,29 +71,28 @@ public class ShardLizardSpikeThrower extends AbstractShardLizard implements Rang
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new RangedAttackGoal(this, 1.0d, THROW_SPIKE_ANIMATION_TICKS + EXTRA_ATTACK_DELAY_TICKS, 16.0f));
         goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 1.1D));
-        goalSelector.addGoal(3, new RandomLookAroundGoal(this));
 
         targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, Player.class, true, false));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createLivingAttributes()
-                .add(Attributes.MAX_HEALTH, 60f)
+                .add(Attributes.MAX_HEALTH, 50f)
                 .add(Attributes.ARMOR, 3f)
                 .add(Attributes.ARMOR_TOUGHNESS, 1f)
                 .add(Attributes.ATTACK_DAMAGE, 5f)
                 .add(Attributes.ATTACK_SPEED, 2f)
                 .add(Attributes.ATTACK_KNOCKBACK, 0.0f)
                 .add(Attributes.FOLLOW_RANGE, 50f)
-                .add(Attributes.JUMP_STRENGTH, 3f)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 3f)
                 .add(Attributes.MOVEMENT_SPEED, 0.3f);
     }
 
-    public void tick() {
-        if (isDying()) return;
-        if (level().isClientSide) setUpAnimationStates();
-        if (isAttacking() && attackAnimTicks > 0) {
+    @Override
+    public boolean advanceAttackAnimation() {
+        if (!isAttacking()) return false;
+
+        if (attackAnimTicks > 0) {
             attackAnimTicks--;
 
             if (!spikeFiredThisAttack && attackAnimTicks <= THROW_SPIKE_ANIMATION_TICKS - SPIKE_FIRE_TICK) {
@@ -100,20 +103,23 @@ public class ShardLizardSpikeThrower extends AbstractShardLizard implements Rang
                     Vec3 dir = to.subtract(from).normalize();
 
                     ShardLizardTailSpike spike = new ShardLizardTailSpike(level, this);
+                    spike.setBaseDamage(getConfig().attackMultiplier.get());
                     spike.setVariant(0);
                     spike.shoot(dir.x, dir.y, dir.z, 2.0f, 1.0f);
                     level.addFreshEntity(spike);
                 }
-
                 spikeFiredThisAttack = true;
             }
 
             if (attackAnimTicks <= 0) {
                 queuedSpikeTarget = null;
                 spikeFiredThisAttack = false;
+                attackAnimTicks = 0;
                 setIsAttacking(false);
+                return true;
             }
         }
+        return false;
     }
 
     public void setUpAnimationStates() {

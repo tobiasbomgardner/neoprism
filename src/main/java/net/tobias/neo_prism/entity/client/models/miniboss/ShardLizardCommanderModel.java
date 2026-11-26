@@ -1,4 +1,4 @@
-package net.tobias.neo_prism.entity.client.models.mobs.miniboss;
+package net.tobias.neo_prism.entity.client.models.miniboss;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;

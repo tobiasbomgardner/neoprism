@@ -134,18 +134,10 @@ public class IAnimatedMiniBoss extends IAnimatedMob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (isTargetCheesing(-4, 4)) return false;
-        if (reducedDamageTicks <= 0) {
-            reducedDamageTicks = REDUCED_DAMAGE_TICKS;
-        }
+        if (reducedDamageTicks <= 0) reducedDamageTicks = REDUCED_DAMAGE_TICKS;
         if (source.is(DamageTypes.FALL)) return false;
-        if ((source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(DamageTypes.MAGIC)) && reducedDamageTicks > 0) {
-            amount *= damageReduction();
-        }
-        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            return super.hurt(source, amount);
-        } else {
-            amount = (float) Math.min(damageCap(), amount);
-        }
+        if ((source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(DamageTypes.MAGIC)) && reducedDamageTicks > 0) amount *= damageReduction();
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount); else amount = (float) Math.min(damageCap(), amount);
         boolean hurt = super.hurt(source, amount);
         if (hurt) {
             hurtCount++;

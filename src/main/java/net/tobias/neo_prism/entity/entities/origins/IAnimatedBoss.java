@@ -248,16 +248,10 @@ public class IAnimatedBoss extends IAnimatedMonster {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            return super.hurt(source, amount);
-        } else {
-            amount = (float) Math.min(damageCap(), amount);
-        }
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount); else amount = (float) Math.min(damageCap(), amount);
         if (reducedDamage()) amount *= Mth.clamp(toPercent(reducedDamageTicks), 0.5f, amount);
-        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypeTags.IS_FIRE) ||
-                source.is(DamageTypes.FREEZE) || source.is(DamageTypes.FREEZE)) return false;
-        if (target() != null && (distanceTo(target()) > antiCheeseDistance() &&
-                !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))) return false;
+        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypes.FREEZE) || source.is(DamageTypes.FREEZE)) return false;
+        if (target() != null && (distanceTo(target()) > antiCheeseDistance() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY))) return false;
         boolean hurt = super.hurt(source, amount);
         if (hurt) {
             damageAdaptionTicks = DAMAGE_ADAPTION_TICKS;

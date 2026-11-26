@@ -1,11 +1,8 @@
 package net.tobias.neo_prism.config;
 
-import net.minecraft.ChatFormatting;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.common.Mod;
 import net.tobias.neo_prism.NeoPrism;
-import net.tobias.neo_prism.client.durability_tooltip.TooltipColorStyle;
-import net.tobias.neo_prism.client.durability_tooltip.TooltipStyle;
 import net.tobias.neo_prism.util.ConfigUtils;
 import net.tobias.neo_prism.util.TranslateUtils;
 
@@ -33,14 +30,14 @@ public class ModConfigHandler {
 
     public static class Common {
         public final Item items;
-        public final Block blocks;
+//        public final Block blocks;
         public final Entity entities;
         public final Mob mobs;
         public final Other others;
 
         public Common(final ForgeConfigSpec.Builder builder) {
             items = new Item(builder);
-            blocks = new Block(builder);
+//            blocks = new Block(builder);
             entities = new Entity(builder);
             mobs = new Mob(builder);
             others = new Other(builder);
@@ -251,13 +248,13 @@ public class ModConfigHandler {
                     public final ForgeConfigSpec.BooleanValue comboLocked;
 
                     public Slasher(final ForgeConfigSpec.Builder builder) {
+                        builder.push("Slasher");
                         hpMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizSlaHPMultiplier"), "SLSlasher Hp Multiplier", 1.0d, 0.0d, MAX_DOUBLE, "The Shard Lizard Slasher's Health Multiplier.", "Allowed Range 0.0 ~ " + MAX_DOUBLE, "Default: 1.0");
                         rightSlashAttackMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizSlaRSAttackMultiplier"), "SLSlasher RS Attack Multiplier", 1.0d, 0.0d, MAX_DOUBLE, "The Shard Lizard Slasher's Right Slash attack damage multiplier.", "Allowed Range 0.0 ~ " + MAX_DOUBLE, "Default: 1.0");
                         leftSlashAttackMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizSlaLSAttackMultiplier"), "SLSlasher LS Attack Multiplier", 1.0d, 0.0d, MAX_DOUBLE, "The Shard Lizard Slasher's Left Slash attack damage multiplier.", "Allowed Range 0.0 ~ " + MAX_DOUBLE, "Default: 1.0");
                         slamSlashAttackMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizSlaSlamAttackMultiplier"), "SLSlasher Slam Attack Multiplier", 1.0d, 0.0d, MAX_DOUBLE, "The Shard Lizard Slasher's Slam Slash attack damage multiplier.", "Allowed Range 0.0 ~ " + MAX_DOUBLE, "Default: 1.0");
                         comboAttackMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizSlaComboAttackMultiplier"), "SLSlasher Combo Attack Multiplier", 1.0d, 0.0d, MAX_DOUBLE, "The Shard Lizard Slasher's Combo attack damage multiplier.", "Allowed Range 0.0 ~ " + MAX_DOUBLE, "Default: 1.0");
                         comboLocked = ConfigUtils.booleanConfigOption(builder, getTranslationKey("MobSharLizSlaComboLocked"), "SLSlasher Combo Paralysis Lock", true, "Whether the Slasher's Combo should be locked behind it's target being under the Paralysis effect.", "Allowed Values: true, false", "Default: true");
-                        builder.push("Slasher");
                         builder.pop();
                     }
                 }
@@ -285,13 +282,11 @@ public class ModConfigHandler {
                 public static class SpikeThrower {
                     public final ForgeConfigSpec.DoubleValue hpMultiplier;
                     public final ForgeConfigSpec.DoubleValue attackMultiplier;
-                    public final ForgeConfigSpec.DoubleValue attackParalysisChance;
 
                     public SpikeThrower(final ForgeConfigSpec.Builder builder) {
                         builder.push("SpikeThrower");
                         hpMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizSpiThroHPMultiplier"), "SLSpikeThrower Hp Multiplier", 1.0d, 0.0d, MAX_DOUBLE, "The Shard Lizard Spike Thrower's Health multiplier.", "Allowed Range 0.0 ~ " + MAX_DOUBLE, "Default: 1.0");
                         attackMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizSpiThroAttackMultiplier"), "SLSpikeThrower Attack Multiplier", 1.0d, 0.0d, MAX_DOUBLE, "The Shard Lizard Spike Thrower's attack multiplier.", "Allowed Range 0.0 ~ " + MAX_DOUBLE, "Default: 1.0");
-                        attackParalysisChance = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizSpiThroAttackParalysisChance"), "SLSpikeThrower Attack Paralysis Chance", 0.10d, 0.0d, MAX_DOUBLE, "The chance of Paralysis being applied with the Spike Thrower's attack.", "Allowed Range 0.0 ~ " + MAX_DOUBLE, "Default: 0.10");
                         builder.pop();
                     }
 
@@ -340,7 +335,7 @@ public class ModConfigHandler {
 
                         public Combat(final ForgeConfigSpec.Builder builder) {
                             builder.push("Combat");
-                            hpMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizCommCombHPMultiplier"), "The Shard Lizard Commander's Health multiplier.", 1.0, 0.0, MAX_DOUBLE, "The Shard Lizard Commander's Health multiplier.", "Allowed Range: 1.0 ~ " + MAX_DOUBLE, "Default: 1.0");
+                            hpMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizCommCombHPMultiplier"), "SLCommander's HP multiplier", 1.0, 0.0, MAX_DOUBLE, "The Shard Lizard Commander's Health multiplier.", "Allowed Range: 1.0 ~ " + MAX_DOUBLE, "Default: 1.0");
                             biteMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizCommCombBiteMultiplier"), "SLCommander Bite Attack Multiplier", 1.0, 0.0, MAX_DOUBLE, "The Shard Lizard Commander's Bite attack damage multiplier.", "Allowed Range: 1.0 ~ " + MAX_DOUBLE, "Default: 1.0");
                             whipMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizCommCombWhipMultiplier"), "SLCommander Whip Attack Multiplier", 1.0, 0.0, MAX_DOUBLE, "The Shard Lizard Commander's Whip attack damage multiplier.", "Allowed Range: 1.0 ~ " + MAX_DOUBLE, "Default: 1.0");
                             heavySlashMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizCommCombHeavySlashMultiplier"), "SLCommander Heavy Slash Attack Multiplier", 1.0, 0.0, MAX_DOUBLE, "The Shard Lizard Commander's Heavy Slash attack damage multiplier.", "Allowed Range: 1.0 ~ " + MAX_DOUBLE, "Default: 1.0");
@@ -415,8 +410,8 @@ public class ModConfigHandler {
                     builder.push("Bosses");
                     displayBossHealthBars = ConfigUtils.booleanConfigOption(builder, getTranslationKey("OthBossBossBarsEnabled"), "Boss Bars Enabled", true, "Whether to display a boss's health bar.", "Allowed Values: true, false", "Default: true");
                     maxBossBarRenderDistance = ConfigUtils.doubleConfigOption(builder, getTranslationKey("OthBossMaxBossBarRenderDist"), "Max Boss Bar Render Distance", 48.0d, 32.0d, 128.0d, "How far out a player has to be for a boss bar to stop rendering.", "Allowed Range: 32.0 ~ 128.0", "Default: 48.0");
-                    canUseNatureHeal = ConfigUtils.booleanConfigOption(builder, getTranslationKey("OthBossCanNatureHeal"), "Bosses And MiniBosses Can Use Nature Heal", true, "Whether Bosses and MiniBosses should by able to nature heal when they have no target.", "Allowed Values: true, false", "Default: true");
-                    canTPHome = ConfigUtils.booleanConfigOption(builder, getTranslationKey("OthBossCanTPHome"), "Bosses And MiniBosses Can Tp Home", true, "Whether Bosses and MiniBosses will can teleport back to their spawn point after too much time to far away from it.", "Allowed Values: true, false", "Default: true");
+                    canUseNatureHeal = ConfigUtils.booleanConfigOption(builder, getTranslationKey("OthBossCanNatureHeal"), "Bosses And MiniBosses Can Use Nature Heal", true, "Whether Bosses and MiniBosses should be able to nature heal when they have no target.", "Allowed Values: true, false", "Default: true");
+                    canTPHome = ConfigUtils.booleanConfigOption(builder, getTranslationKey("OthBossCanTPHome"), "Bosses And MiniBosses Can Tp Home", true, "Whether Bosses and MiniBosses can teleport back to their spawn point after too much time to far away from it.", "Allowed Values: true, false", "Default: true");
                     canResetPhases = ConfigUtils.booleanConfigOption(builder, getTranslationKey("OthBossCanResetPhases"), "Bosses And MiniBosses Can Reset Phases", true, "Whether Bosses and MiniBosses can reset their phases as their health heals (via nature heal) when the have no target.", "Allowed Values: true, false", "Default: true");
                     builder.pop();
                 }
@@ -428,12 +423,10 @@ public class ModConfigHandler {
     public static class Client {
         public final Visual visuals;
         public final BossSettings bossSettings;
-        public final DurabilityTooltip durabilityTooltip;
 
         public Client(final ForgeConfigSpec.Builder builder) {
             visuals = new Visual(builder);
             bossSettings = new BossSettings(builder);
-            durabilityTooltip = new DurabilityTooltip(builder);
         }
 
         public static class Visual {
@@ -474,29 +467,6 @@ public class ModConfigHandler {
                 builder.push("BossSettings");
                 customBossBarsEnabled = ConfigUtils.booleanConfigOption(builder, getTranslationKey("bSCustomBossBars"), "Custom Boss Bars Enabled", true, "When set to 'false' the mod's Custom Boss Bars won't be used. When set to 'false' custom boss bars won't be used.", "Allowed Values: true, false", "Default: true");
                 customBossMusicEnabled = ConfigUtils.booleanConfigOption(builder, getTranslationKey("bSCustomBossMusic"), "Custom Boss Music Enabled", true, "When set to 'false' boss fights won't play Custom Boss Music. When set to 'false' boss music won't play.", "Allowed Values: true, false", "Default: true");
-                builder.pop();
-            }
-        }
-        public static class DurabilityTooltip {
-            public final ForgeConfigSpec.BooleanValue durabilityTooltipsEnabled;
-            public final ForgeConfigSpec.ConfigValue<TooltipStyle> tooltipStyle;
-            public final ForgeConfigSpec.BooleanValue displayHint;
-            public final ForgeConfigSpec.ConfigValue<TooltipColorStyle> tooltipColorStyle;
-            public final ForgeConfigSpec.ConfigValue<ChatFormatting> baseTooltipColor;
-            public final ForgeConfigSpec.BooleanValue onlyVanilla;
-            public final ForgeConfigSpec.BooleanValue showIfNotDamaged;
-            public final ForgeConfigSpec.BooleanValue showWhenBroken;
-
-            public DurabilityTooltip(final ForgeConfigSpec.Builder builder) {
-                builder.push("DurabilityTooltip");
-                durabilityTooltipsEnabled = ConfigUtils.booleanConfigOption(builder, getTranslationKey("dTEnabled"), "Durability Tooltips Enabled", true, "Should the built-in durability tooltip feature be used? When 'false' the mod won't display item durability.", "Allowed Values: true, false", "Default: true");
-                tooltipStyle = ConfigUtils.configValueOption(builder, getTranslationKey("dTStyle"), "Tooltip Style", TooltipStyle.NUMBERS, "What should the tooltips style be?. 'NUMBERS' (default) means: 'Durability: 30 / 250', 'TEXT' means 'Durability: untainted/chipped/weathered/shattered', 'BAR' means 'Durability: [███▒▒▒▒▒▒▒]'.", "Allowed Values: NUMBERS, TEXT, BAR", "Default: NUMBERS");
-                displayHint = ConfigUtils.booleanConfigOption(builder, getTranslationKey("dTDisplayHint"), "Display Hint", true, "Should 'Durability: ' be displayed on the tooltip?", "Allowed Values: true, false", "Default: true");
-                tooltipColorStyle = ConfigUtils.configValueOption(builder, getTranslationKey("dTStyleColor"), "Tooltip Style Color", TooltipColorStyle.VARYING, "What colors should be used for the reactive part (numbers/bar/text) of the tooltip? 'BASE' means use the base color, 'GOLD' means always gold, and 'VARYING' means many color from green at full durability and red at broken.", "Allowed Values: BASE, GOLD, VARYING", "Default: VARYING");
-                baseTooltipColor = ConfigUtils.configValueOption(builder, getTranslationKey("dTBaseColor"), "Tooltip Base Color", ChatFormatting.GRAY, "What should be the base text color of the tooltip?", "Allowed values: BLACK, DARK_BLUE, DARK_GREEN, DARK_AQUA, DARK_RED, DARK_PURPLE, GOLD, GRAY, DARK_GRAY, BLUE, GREEN, AQUA, RED, LIGHT_PURPLE, YELLOW, WHITE, OBFUSCATED, BOLD, STRIKETHROUGH, UNDERLINE, ITALIC, RESET", "Default: GRAY");
-                onlyVanilla = ConfigUtils.booleanConfigOption(builder, getTranslationKey("dTOnlyVanilla"), "Only Vanilla Tooltips", false, "Should durability be shown only on Vanilla tools/armor?", "Allowed Values: true, false", "Default: false");
-                showIfNotDamaged = ConfigUtils.booleanConfigOption(builder, getTranslationKey("dTWhenFull"), "Show DT When Full", true, "Should the durability be shown when the tool/armor isn't damaged?", "Allowed Values: true, false", "Default: true");
-                showWhenBroken = ConfigUtils.booleanConfigOption(builder, getTranslationKey("dTWhenBroken"), "Show DT When Broken", true, "Should the durability be shown when the tool/armor is broken, i.e. 0 durability? This is only relevant for mods that allow items to have 0 durability.", "Allowed Values: true, false", "Default: true");
                 builder.pop();
             }
         }

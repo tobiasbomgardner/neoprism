@@ -70,6 +70,7 @@ public class ShardLizardCommanderAttackGoal extends MeleeAttackGoal {
             if (!entity.isAttacking()) {
                 if (isTimeToStartAttackAnimation()) {
                     entity.startAttackAnimation();
+                    resetAttackCooldown();
                 }
                 return;
             }
@@ -242,7 +243,6 @@ public class ShardLizardCommanderAttackGoal extends MeleeAttackGoal {
 
             if (!entity.isAttacking()) {
                 roarPushedTargets.clear();
-                resetAttackCooldown();
             }
             return;
         } else if (entity.getVengeanceMeterValue() == 7) {
@@ -346,10 +346,6 @@ public class ShardLizardCommanderAttackGoal extends MeleeAttackGoal {
                     LOGGER.atInfo().log("vengeanceMeter is now at 0");
                 }
             }
-        }
-
-        if (entity.isAttacking() && entity.getAttackType() == ShardLizardCommander.SPIT_FIRE) {
-            return;
         }
 
         roarPushedTargets.clear();

@@ -1,15 +1,10 @@
 package net.tobias.neo_prism.block;
 
-import net.minecraft.core.BlockPos;
 import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -19,7 +14,7 @@ import net.minecraftforge.registries.RegistryObject;
 import net.tobias.neo_prism.NeoPrism;
 import net.tobias.neo_prism.PrismColor;
 import net.tobias.neo_prism.block.custom.BurnableRotatedPillarBlock;
-import net.tobias.neo_prism.block.custom.IndestructibleBlock;
+import net.tobias.neo_prism.block.custom.DungeonBlock;
 import net.tobias.neo_prism.item.ModItems;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -480,9 +475,9 @@ public class ModBlocks {
         SORTED_ORDER_WIP.add("prism_block");
     }
     private static void registerIndestructibleBlock() {
-        RegistryObject<Block> obj = registerBlock("indestructible_block", () -> new IndestructibleBlock(BlockBehaviour.Properties.of().sound(SoundType.STONE).instrument(NoteBlockInstrument.BASEDRUM).strength(-1.0f, 3600000.0f).noLootTable().isValidSpawn((pState, pLevel, pPos, pValue) -> false)));
-        ALL.put("indestructible_block", obj);
-        SORTED_ORDER_WIP.add("indestructible_block");
+        RegistryObject<Block> obj = registerBlock("dungeon_block", () -> new DungeonBlock(BlockBehaviour.Properties.of().sound(SoundType.STONE).instrument(NoteBlockInstrument.BASEDRUM).strength(-1.0f, 3600000.0f).noLootTable().isValidSpawn((pState, pLevel, pPos, pValue) -> false)));
+        ALL.put("dungeon_block", obj);
+        SORTED_ORDER_WIP.add("dungeon_block");
     }
 
     public static RegistryObject<Block> get(String id) {

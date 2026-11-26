@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.tobias.neo_prism.config.ModConfigHandler;
 import net.tobias.neo_prism.entity.ai.navigation.EntityRotationPatcher;
 import net.tobias.neo_prism.entity.ai.navigation.ModPathNavigation;
 import net.tobias.neo_prism.entity.effects.FallingBlockEntity;
@@ -52,6 +53,13 @@ public class IAnimatedMonster extends Monster {
     }
 
     public void setUpAnimationStates() {}
+
+    public ModConfigHandler.Common getCommonConfig() {
+        return ModConfigHandler.COMMON;
+    }
+    public ModConfigHandler.Common.Mob getMobsConfig() {
+        return ModConfigHandler.COMMON.mobs;
+    }
 
     public AnimationState[] getAnimationStates() {
         return new AnimationState[] {idleAnimationState, deathAnimationState, attackAnimationState};
@@ -80,6 +88,14 @@ public class IAnimatedMonster extends Monster {
 
     public boolean targetIsNotNull() {
         return target() != null;
+    }
+
+    public boolean targetIsNull() {
+        return target() == null;
+    }
+
+    public boolean isTargetAlive() {
+        return targetIsNotNull() && target().isAlive();
     }
 
     public LivingEntity target() {
@@ -205,36 +221,28 @@ public class IAnimatedMonster extends Monster {
 
     @Override
     public void push(double x, double y, double z) {
-        if (!isVehicle()) {
-            super.push(x, y, z);
-        }
+        if (!isVehicle()) super.push(x, y, z);
     }
 
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide) setUpAnimationStates();
         if (isDying()) return;
-        if (isAttacking()) advanceAttackAnimation();
+        if (!level().isClientSide && isAttacking()) advanceAttackAnimation();
     }
 
     public boolean advanceAttackAnimation() {
-        if (!isAttacking()) {
-            return false;
-        }
-
+        if (!isAttacking()) return false;
         ++attackAnimTicks;
-        if (attackAnimTicks < getAttackAnimDurationTicks()) {
-            return false;
-        }
-
-        setIsAttacking(true);
+        if (attackAnimTicks < getAttackAnimDurationTicks()) return false;
+        attackAnimTicks = 0;
+        setIsAttacking(false);
         return true;
     }
 
     public float getAttackAnimDurationTicks() {
-        return switch (getAttackType()) {
-            default -> 0.0f;
-        };
+        return 0.0f;
     }
 
     @Override
@@ -265,7 +273,7 @@ public class IAnimatedMonster extends Monster {
                 entity.setDeltaMovement(-0.1 * Math.cos(angle), entity.getDeltaMovement().y, -0.1 * Math.sin(angle));
             }
         }
-    }
+    }//HVFEGUVGU
 
     public void launch(LivingEntity entity, boolean huge) {
         double deltaX = entity.getX() - getX();

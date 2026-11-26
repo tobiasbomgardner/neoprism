@@ -30,7 +30,7 @@ import net.tobias.neo_prism.entity.entities.origins.IShardLizard;
 import net.tobias.neo_prism.util.EntityUtil;
 
 public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLizard {
-    EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(ShardLizardCommander.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(ShardLizardCommander.class, EntityDataSerializers.INT);
     int VARIANT_COUNT = 9;
     private static final EntityDataAccessor<Integer> ATTACK_TYPE =
             SynchedEntityData.defineId(ShardLizardCommander.class, EntityDataSerializers.INT);
@@ -74,10 +74,23 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
         DEATH_ANIM_TICKS = 80;
     }
 
+    public ModConfigHandler.Common.Mob.ShardLizards.Commander getConfig() {
+        return ModConfigHandler.COMMON.mobs.shardLizards.commander;
+    }
+    public ModConfigHandler.Common.Mob.ShardLizards.Commander.Combat getCombatConfig() {
+        return ModConfigHandler.COMMON.mobs.shardLizards.commander.combat;
+    }
+    public ModConfigHandler.Common.Mob.ShardLizards.Commander.Combat.VENGEANCE getVengeanceConfig() {
+        return ModConfigHandler.COMMON.mobs.shardLizards.commander.combat.vengeance;
+    }
+    public ModConfigHandler.Common.Mob.ShardLizards.Commander.InActiveRules getInActiveRulesConfig() {
+        return ModConfigHandler.COMMON.mobs.shardLizards.commander.inActiveRules;
+    }
+
     @Override
     public void onAddedToWorld() {
         super.onAddedToWorld();
-        EntityUtil.applyHealthMultiplier(this, ModConfigHandler.COMMON.mobs.shardLizards.commander.combat.hpMultiplier.get());
+        EntityUtil.applyHealthMultiplier(this, getCombatConfig().hpMultiplier.get());
     }
 
     public void setIsAttacking(boolean isAttacking) {
@@ -183,7 +196,8 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
         };
     }
 
-    public float getAttackAnimationDurationTicks() {
+    @Override
+    public float getAttackAnimDurationTicks() {
         return switch (getAttackType()) {
             case STUN_ROAR -> 40.0f;
             case SPIT_FIRE -> 175.0f;
@@ -343,7 +357,6 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
                 .add(Attributes.ATTACK_SPEED, 1f)
                 .add(Attributes.ATTACK_KNOCKBACK, 0.001f)
                 .add(Attributes.FOLLOW_RANGE, 50f)
-                .add(Attributes.JUMP_STRENGTH, 3f)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 10f)
                 .add(Attributes.MOVEMENT_SPEED, 0.1f);
     }
@@ -351,15 +364,12 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     @Override
     public void tick() {
         super.tick();
+        if (level().isClientSide) setUpAnimationStates();
         if (isDying()) return;
-
         if (isAttacking() && (getAttackType() == STUN_ROAR || getAttackType() == SPIT_FIRE || getAttackType() == SUMMON)) {
             getNavigation().stop();
             setDeltaMovement(getDeltaMovement().x * 0.1D, getDeltaMovement().y, getDeltaMovement().z * 0.1D);
         }
-
-        if (level().isClientSide) setUpAnimationStates();
-
         if (isAttacking()) advanceAttackAnimation();
     }
 

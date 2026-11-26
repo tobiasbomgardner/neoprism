@@ -1,5 +1,6 @@
 package net.tobias.neo_prism.entity.entities.mobs.shardlizards;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -25,7 +26,7 @@ import net.tobias.neo_prism.entity.entities.origins.IShardLizard;
 import net.tobias.neo_prism.item.ModArmorMaterials;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.tobias.neo_prism.entity.ai.shard_lizards.goals.ShardLizardScoutAttackGoal;
+import net.tobias.neo_prism.entity.ai.shard_lizards.goals.mobs.scout.SLScoutAttackGoal;
 import net.tobias.neo_prism.item.ModItems;
 import net.tobias.neo_prism.util.EntityUtil;
 
@@ -36,8 +37,10 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
     private static final int SHED_SCALE_ANIMATION_TICKS = 60;
 
     public final AnimationState shedScaleAnimationState = new AnimationState();
+    public final AnimationState biteAnimationState = new AnimationState();
     private int shedScaleAnimationTicks = 0;
     private boolean shouldDropLizardScale = false;
+    private boolean attackDamageApplied = false;
 
     public ShardLizardScout(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -46,10 +49,14 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
         DEATH_ANIM_TICKS = 40;
     }
 
+    public ModConfigHandler.Common.Mob.ShardLizards.Scout getConfig() {
+        return super.getBaseConfig().scout;
+    }
+
     @Override
     public void onAddedToWorld() {
         super.onAddedToWorld();
-        EntityUtil.applyHealthMultiplier(this, ModConfigHandler.COMMON.mobs.shardLizards.scout.hpMultiplier.get());
+        EntityUtil.applyHealthMultiplier(this, getConfig().hpMultiplier.get());
     }
 
     @Override
@@ -67,38 +74,52 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
         return entityData.get(SHEDING_SCALE);
     }
 
+    public boolean hasAttackDamageApplied() {
+        return attackDamageApplied;
+    }
+
+    public void setAttackDamageApplied(boolean attackDamageApplied) {
+        this.attackDamageApplied = attackDamageApplied;
+    }
+
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new ShardLizardScoutAttackGoal(this, 1.5f, true));
+        goalSelector.addGoal(1, new SLScoutAttackGoal(this, 1.5f, true));
         goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 1.1D));
-        goalSelector.addGoal(3, new RandomLookAroundGoal(this));
 
         targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 32, true, false,
                 target -> target instanceof Player player
+                        && !getConfig().attackFullScaleSet.get()
                         && (getTarget() == player
                         || getLastHurtByMob() == player
                         || !isWearingLizardScaleFullSet(player))));
     }
 
+    public float[] getAttackDamageTicks() {
+        return new float[] {10.0f};
+    }
+
     @Override
-    public boolean canAttack(LivingEntity target) {
-        if (target instanceof Player player) {
-            if (getTarget() == target || getLastHurtByMob() == player) {
-                return true;
-            }
-            if (isWearingLizardScaleFullSet(player)) {
+    public boolean canAttack(LivingEntity attacker) {
+        if (attacker instanceof Player player) {
+            if (!getConfig().attackFullScaleSet.get()
+                    && isWearingLizardScaleFullSet(player)
+                    && getTarget() != player
+                    && getLastHurtByMob() != player) {
                 return false;
             }
         }
-        return !target.is(this);
+        return !attacker.is(this) && super.canAttack(attacker);
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
-        if (!level().isClientSide) {
-            alertNearbyLizardEntities(source.getEntity() instanceof LivingEntity living ? living : null);
+        if (getConfig().alertWhenHurt.get()) {
+            if (hurt && !level().isClientSide && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof AbstractShardLizard)) {
+                alertNearbyLizardEntities(attacker);
+            }
         }
         return hurt;
     }
@@ -122,32 +143,27 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
         ItemStack leggings = player.getInventory().getArmor(1);
         ItemStack boots = player.getInventory().getArmor(0);
 
-        if (helmet.isEmpty() || chestplate.isEmpty() || leggings.isEmpty() || boots.isEmpty()) {
-            return false;
-        }
+        if (helmet.isEmpty() || chestplate.isEmpty() || leggings.isEmpty() || boots.isEmpty()) return false;
 
         return armorIsLizardScale(helmet) && armorIsLizardScale(chestplate)
                 && armorIsLizardScale(leggings) && armorIsLizardScale(boots);
     }
 
     private static boolean armorIsLizardScale(ItemStack stack) {
-        if (!(stack.getItem() instanceof ArmorItem armorItem)) {
-            return false;
-        }
+        if (!(stack.getItem() instanceof ArmorItem armorItem)) return false;
         return armorItem.getMaterial() == ModArmorMaterials.LIZARD_SCALE;
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createLivingAttributes()
-                .add(Attributes.MAX_HEALTH, 50f)
-                .add(Attributes.ARMOR, 5f)
-                .add(Attributes.ARMOR_TOUGHNESS, 2f)
-                .add(Attributes.ATTACK_DAMAGE, 5f)
-                .add(Attributes.ATTACK_SPEED, 2f)
+                .add(Attributes.MAX_HEALTH, 50.0f)
+                .add(Attributes.ARMOR, 5.0f)
+                .add(Attributes.ARMOR_TOUGHNESS, 2.0f)
+                .add(Attributes.ATTACK_DAMAGE, 3.0f)
+                .add(Attributes.ATTACK_SPEED, 2.0f)
                 .add(Attributes.ATTACK_KNOCKBACK, 0.0f)
-                .add(Attributes.FOLLOW_RANGE, 50f)
-                .add(Attributes.JUMP_STRENGTH, 3f)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 3f)
+                .add(Attributes.FOLLOW_RANGE, 50.0f)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 3.0f)
                 .add(Attributes.MOVEMENT_SPEED, 0.3f);
     }
 
@@ -160,9 +176,7 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
         ItemStack item = itemEntity.getItem();
         if (wantsToPickUp(item)) {
             SimpleContainer container = getInventory();
-            if (!container.canAddItem(item)) {
-                return;
-            }
+            if (!container.canAddItem(item)) return;
 
             onItemPickup(itemEntity);
             int count = item.getCount();
@@ -177,34 +191,24 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
     }
 
     public boolean wantsToPickUp(ItemStack item) {
-        boolean isShard = false;
-        if (item.isEmpty()) {
-            return false;
-        } else {
-            for (int possibleShards = 0; possibleShards < ModItems.getShards().size(); possibleShards++) {
-                if (item.is(ModItems.getShards().get(possibleShards))) {
-                    isShard = true;
-                    break;
-                }
-            }
-            return isShard;
-        }
+        return !item.isEmpty() && ModItems.getShards().stream().anyMatch(item::is);
     }
 
     public void tick() {
-        if (isDying()) return;
-
         super.tick();
-
-        LivingEntity target = getTarget();
-        if (target instanceof Player player && isWearingLizardScaleFullSet(player)
-                && getTarget() != player && getLastHurtByMob() != player) {
-            setTarget(null);
+        if (isDying()) {
+            attackAnimationState.stop();
+            return;
         }
 
-        if (level().isClientSide) setUpAnimationStates();
+        if (!level().isClientSide && target() instanceof Player player
+                && !getConfig().attackFullScaleSet.get()
+                && isWearingLizardScaleFullSet(player)
+                && getLastHurtByMob() != player) setTarget(null);
 
         if (isShedingScale()) {
+            getNavigation().stop();
+            attackAnimationState.stop();
             ++shedScaleAnimationTicks;
             if (shedScaleAnimationTicks >= SHED_SCALE_ANIMATION_TICKS) {
                 entityData.set(SHEDING_SCALE, false);
@@ -222,40 +226,54 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
             return;
         }
 
-        int totalItemCount = 0;
-        for (int cnt = 0; cnt < inventory.getContainerSize(); cnt++) {
-            totalItemCount += inventory.getItem(cnt).getCount();
-        }
-        if (totalItemCount >= 10) {
-            int itemsRemoved = 0;
-            for (int cnt = 0; cnt < inventory.getContainerSize(); cnt++) {
-                int leftToRemove = 10 - itemsRemoved;
-                int itemCount = inventory.getItem(cnt).getCount();
-                int remove = 0;
-                if (leftToRemove >= itemCount) {
-                    remove = itemCount;
-                } else {
-                    remove = leftToRemove;
+        if (!level().isClientSide) {
+            int requiredShards = getConfig().requiredShardCountForReward.get();
+            if (requiredShards > 0) {
+                int totalItemCount = 0;
+                for (int cnt = 0; cnt < inventory.getContainerSize(); cnt++) {
+                    totalItemCount += inventory.getItem(cnt).getCount();
                 }
-                inventory.removeItem(cnt, remove);
-                itemsRemoved += remove;
+                if (totalItemCount >= requiredShards) {
+                    int itemsRemoved = 0;
+                    for (int cnt = 0; cnt < inventory.getContainerSize(); cnt++) {
+                        int leftToRemove = requiredShards - itemsRemoved;
+                        int itemCount = inventory.getItem(cnt).getCount();
+                        int remove = 0;
+                        if (leftToRemove >= itemCount) remove = itemCount;
+                        else remove = leftToRemove;
+                        inventory.removeItem(cnt, remove);
+                        itemsRemoved += remove;
 
-                if (itemsRemoved == 10) {
-                    setSpeed(0.0f);
-                    entityData.set(SHEDING_SCALE, true);
-                    shedScaleAnimationTicks = 0;
-                    shouldDropLizardScale = true;
-                    break;
+                        if (itemsRemoved == requiredShards) {
+                            setSpeed(0.0f);
+                            entityData.set(SHEDING_SCALE, true);
+                            shedScaleAnimationTicks = 0;
+                            shouldDropLizardScale = true;
+                            break;
+                        }
+                    }
                 }
             }
-
         }
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        writeInventoryToTag(tag);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        readInventoryFromTag(tag);
     }
 
     public void setUpAnimationStates() {
         if (isDying()) {
             idleAnimationState.stop();
             shedScaleAnimationState.stop();
+            biteAnimationState.stop();
             if (!deathAnimationState.isStarted()) {
                 deathAnimationState.start(tickCount);
             }
@@ -263,8 +281,10 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
         }
 
         deathAnimationState.stop();
+
         if (isShedingScale()) {
             idleAnimationState.stop();
+            biteAnimationState.stop();
             if (!shedScaleAnimationState.isStarted()) {
                 shedScaleAnimationState.start(tickCount);
             }
@@ -275,13 +295,13 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
 
         if (isAttacking()) {
             idleAnimationState.stop();
-            if (!attackAnimationState.isStarted()) {
-                attackAnimationState.start(tickCount);
+            if (!biteAnimationState.isStarted()) {
+                biteAnimationState.start(tickCount);
             }
             return;
         }
 
-        attackAnimationState.stop();
+        biteAnimationState.stop();
 
         if (getDeltaMovement().horizontalDistanceSqr() > 0.0001D) {
             idleAnimationState.stop();
@@ -291,6 +311,11 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
         if (!idleAnimationState.isStarted()) {
             idleAnimationState.start(tickCount);
         }
+    }
+
+    @Override
+    public float getAttackAnimDurationTicks() {
+        return 20.0f;
     }
 
     @Override

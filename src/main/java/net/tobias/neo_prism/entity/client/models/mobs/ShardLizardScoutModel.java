@@ -356,7 +356,7 @@ public class ShardLizardScoutModel<T extends ShardLizardScout> extends Hierarchi
 			return;
 		}
 		if (entity.isAttacking()) {
-			animate(entity.attackAnimationState, ShardLizardScoutAnimations.BITE, ageInTicks, 1f);
+			animate(entity.biteAnimationState, ShardLizardScoutAnimations.BITE, ageInTicks, 1f);
 			return;
 		}
 

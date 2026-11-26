@@ -17,14 +17,24 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.tobias.neo_prism.config.ModConfigHandler;
 
 public abstract class AbstractShardLizard extends IAnimatedMonster implements IShardLizard {
     private static final EntityDataAccessor<Integer> VARIANT =
             SynchedEntityData.defineId(AbstractShardLizard.class, EntityDataSerializers.INT);
     private static final int VARIANT_COUNT = 9;
 
+    public ModConfigHandler.Common.Mob.ShardLizards getBaseConfig() {
+        return getMobsConfig().shardLizards;
+    }
+
     @Override
     public abstract void setUpAnimationStates();
+
+    @Override
+    public void tick() {
+        super.tick();
+    }
 
     @Override
     protected void defineSynchedData() {

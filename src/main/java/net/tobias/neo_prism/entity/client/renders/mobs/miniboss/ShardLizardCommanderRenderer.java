@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.tobias.neo_prism.NeoPrism;
 import net.tobias.neo_prism.entity.client.ModModelLayers;
-import net.tobias.neo_prism.entity.client.models.mobs.miniboss.ShardLizardCommanderModel;
+import net.tobias.neo_prism.entity.client.models.miniboss.ShardLizardCommanderModel;
 import net.tobias.neo_prism.entity.entities.mobs.miniboss.ShardLizardCommander;
 
 public class ShardLizardCommanderRenderer extends MobRenderer<ShardLizardCommander, ShardLizardCommanderModel<ShardLizardCommander>> {

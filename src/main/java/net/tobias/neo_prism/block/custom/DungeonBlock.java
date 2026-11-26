@@ -4,8 +4,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
 
-public class IndestructibleBlock extends Block {
-    public IndestructibleBlock(Properties properties) {
+public class DungeonBlock extends Block {
+    public DungeonBlock(Properties properties) {
         super(properties);
     }
 

@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "neo_prism:block/indestructible_block"
+    "all": "neo_prism:block/dungeon_block"
   }
 }

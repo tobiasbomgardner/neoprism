@@ -26,7 +26,7 @@ public class ModItems {
             "helmet","chestplate","leggings","boots","sword","pickaxe","axe","shovel","hoe"
     );
     private static final List<String> PRISMATIC_PARTS_COMPLETE = List.of(
-            "gem","helmet","chestplate","leggings","boots", "sword","pickaxe","axe","shovel","hoe"
+            "gem","helmet","chestplate","leggings","boots","sword","pickaxe","axe","shovel","hoe"
     );
 
     private static final List<String> PARTS_WIP = null;
@@ -525,7 +525,7 @@ public class ModItems {
             for (String part : PRISMATIC_PARTS_COMPLETE) {
                 String id = "prismatic_" + part;
                 int maxStackSize = MAX_STACK_SIZE.get(part);
-                Tier tierType = MODDED_TIERS.get(part);
+                Tier tierType = MODDED_TIERS.get(id);
                 if (tierType != null) {
                     boolean isFireResistant = MOD_TIERS_ISFR.get(id);
                     float floatAttackDamageModifier;
@@ -648,7 +648,7 @@ public class ModItems {
             for (String part : PRISMATIC_PARTS_WIP) {
                 String id = "prismatic_" + part;
                 int maxStackSize = MAX_STACK_SIZE.get(part);
-                Tier tierType = MODDED_TIERS.get(part);
+                Tier tierType = MODDED_TIERS.get(id);
                 if (tierType != null) {
                     boolean isFireResistant = MOD_TIERS_ISFR.get(id);
                     float floatAttackDamageModifier;

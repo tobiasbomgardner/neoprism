@@ -383,7 +383,10 @@ public class ShardLizardSlasherModel<T extends ShardLizardSlasher> extends Hiera
 		}
 
 		if (entity.isAttacking()) {
-			switch (entity.getActiveAttackType()) {
+			switch (entity.getAttackType()) {
+				case ShardLizardSlasher.ATTACK_COMBO:
+					animate(entity.comboAnimationState, ShardLizardSlasherAnimations.COMBO, ageInTicks, 1f);
+					break;
 				case ShardLizardSlasher.ATTACK_LEFT_SLASH:
 					animate(entity.leftSlashAnimationState, ShardLizardSlasherAnimations.LEFT_SLASH, ageInTicks, 1f);
 					break;

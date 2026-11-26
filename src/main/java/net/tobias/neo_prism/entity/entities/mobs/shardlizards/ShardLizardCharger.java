@@ -1,6 +1,7 @@
 package net.tobias.neo_prism.entity.entities.mobs.shardlizards;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -14,16 +15,16 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.tobias.neo_prism.NeoPrism;
 import net.tobias.neo_prism.config.ModConfigHandler;
-import net.tobias.neo_prism.entity.ai.shard_lizards.goals.ShardLizardChargerAttackGoal;
+import net.tobias.neo_prism.entity.ai.shard_lizards.goals.mobs.charger.SLChargerAttackGoal;
 import net.tobias.neo_prism.entity.entities.origins.AbstractShardLizard;
-import net.tobias.neo_prism.entity.entities.origins.IAnimatedMonster;
 import net.tobias.neo_prism.entity.entities.origins.IShardLizard;
 import net.tobias.neo_prism.util.EntityUtil;
 
 public class ShardLizardCharger extends AbstractShardLizard implements IShardLizard {
+    public static final int ATTACK_BITE = 0;
+    public static final int ATTACK_DASH = 1;
+    public final AnimationState biteAnimationState = new AnimationState();
     private int dashCooldown = 0;
-    private int dashTicks = 0;
-    private boolean isDashing = false;
 
     public ShardLizardCharger(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -31,39 +32,58 @@ public class ShardLizardCharger extends AbstractShardLizard implements IShardLiz
         DEATH_ANIM_TICKS = 25;
     }
 
+    public ModConfigHandler.Common.Mob.ShardLizards.Charger getConfig() {
+        return super.getBaseConfig().charger;
+    }
+
     @Override
     public void onAddedToWorld() {
         super.onAddedToWorld();
-        EntityUtil.applyHealthMultiplier(this, ModConfigHandler.COMMON.mobs.shardLizards.charger.hpMultiplier.get());
+        EntityUtil.applyHealthMultiplier(this, getConfig().hpMultiplier.get());
+    }
+
+    @Override
+    public AnimationState[] getAnimationStates() {
+        return new AnimationState[] {idleAnimationState, deathAnimationState, attackAnimationState, biteAnimationState};
+    }
+
+    @Override
+    public float getAttackAnimDurationTicks() {
+        return getAttackType() == ATTACK_BITE ? 35.0f : 25.0f;
+    }
+
+    @Override
+    public void setAttackType(int attackType, int min, int max) {
+        entityData.set(ATTACK_TYPE, Mth.clamp(attackType, ATTACK_BITE, ATTACK_DASH));
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new ShardLizardChargerAttackGoal(this, 1.5f, true));
+        goalSelector.addGoal(1, new SLChargerAttackGoal(this));
         goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 1.1D));
-        goalSelector.addGoal(3, new RandomLookAroundGoal(this));
 
         targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, Player.class, 25, true, false, livingEntity -> true));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createLivingAttributes()
-                .add(Attributes.MAX_HEALTH, 60f)
+                .add(Attributes.MAX_HEALTH, 50f)
                 .add(Attributes.ARMOR, 6f)
                 .add(Attributes.ARMOR_TOUGHNESS, 2.5f)
                 .add(Attributes.ATTACK_DAMAGE, 7f)
                 .add(Attributes.ATTACK_SPEED, 2f)
                 .add(Attributes.ATTACK_KNOCKBACK, 0.0f)
                 .add(Attributes.FOLLOW_RANGE, 70f)
-                .add(Attributes.JUMP_STRENGTH, 3f)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 2f)
                 .add(Attributes.MOVEMENT_SPEED, 0.3f);
     }
 
+    @Override
     public void setUpAnimationStates() {
         if (isDying()) {
             idleAnimationState.stop();
+            biteAnimationState.stop();
             if (!deathAnimationState.isStarted()) {
                 deathAnimationState.start(tickCount);
             }
@@ -72,15 +92,15 @@ public class ShardLizardCharger extends AbstractShardLizard implements IShardLiz
 
         deathAnimationState.stop();
 
-        if (isAttacking()) {
+        if (isAttacking() && getAttackType() == ATTACK_BITE) {
             idleAnimationState.stop();
-            if (!attackAnimationState.isStarted()) {
-                attackAnimationState.start(tickCount);
+            if (!biteAnimationState.isStarted()) {
+                biteAnimationState.start(tickCount);
             }
             return;
         }
 
-        attackAnimationState.stop();
+        biteAnimationState.stop();
 
         if (getDeltaMovement().horizontalDistanceSqr() > 0.0001D) {
             idleAnimationState.stop();
@@ -92,49 +112,35 @@ public class ShardLizardCharger extends AbstractShardLizard implements IShardLiz
         }
     }
 
-    public void tick() {
-        super.tick();
-
-        if (dashCooldown > 0) {
-            --dashCooldown;
-        }
-
-        if (isDashing) {
-            ++dashTicks;
-        } else {
-            dashTicks = 0;
-        }
-
-        if (level().isClientSide) {
-            setUpAnimationStates();
-        }
+    @Override
+    public int getAttackType() {
+        return entityData.get(ATTACK_TYPE);
     }
 
     public boolean isDashing() {
-        return isDashing;
+        return isAttacking() && getAttackType() == ATTACK_DASH;
     }
 
-    public void startDash(Vec3 direction) {
-        isDashing = true;
-        dashTicks = 0;
-        setDeltaMovement(direction.normalize().scale(2.6D));
+    public void tick() {
+        super.tick();
+        if (dashCooldown > 0) --dashCooldown;
+    }
+
+    public void startAttack(int attackType) {
+        setAttackType(attackType, 0, 0);
+        attackAnimTicks = 0;
         setIsAttacking(true);
     }
 
-    public void cancelDash() {
-        isDashing = false;
-        dashTicks = 0;
-        this.dashCooldown = 40;
+    public void stopDash(int cooldownTicks) {
+        dashCooldown = Math.max(0, cooldownTicks);
         setIsAttacking(false);
-        setDeltaMovement(0.0D, 0.0D, 0.0D);
+        setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
+        hurtMarked = true;
     }
 
     public int getDashCooldown() {
         return dashCooldown;
-    }
-
-    public void setDashCooldown(int dashCooldown) {
-        this.dashCooldown = Math.max(0, dashCooldown);
     }
 
     @Override
