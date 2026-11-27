@@ -14,7 +14,7 @@ public class ModSmithingTemplates {
     private static final ChatFormatting DESCRIPTION_FORMAT = ChatFormatting.DARK_PURPLE;
     private static final ResourceLocation EMPTY_SLOT_INGOT = new ResourceLocation("item/empty_slot_ingot");
     private static final ResourceLocation EMPTY_SLOT_DIAMOND = new ResourceLocation("item/empty_slot_diamond");
-    private static final ResourceLocation EMPTY_SLOT_GEM = new ResourceLocation(NeoPrism.MOD_ID, "textures/item/empty_slot_gem");
+    private static final ResourceLocation EMPTY_SLOT_GEM = new ResourceLocation(NeoPrism.MOD_ID, "item/empty_slot_gem");
     private static final ResourceLocation EMPTY_SLOT_HELMET = new ResourceLocation("item/empty_armor_slot_helmet");
     private static final ResourceLocation EMPTY_SLOT_CHESTPLATE = new ResourceLocation("item/empty_armor_slot_chestplate");
     private static final ResourceLocation EMPTY_SLOT_LEGGINGS = new ResourceLocation("item/empty_armor_slot_leggings");
