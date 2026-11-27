@@ -37,7 +37,7 @@ public class SLSlasherAttackGoal extends Goal {
     private static final float SINGLE_SLASH_HIT_TICK = 20.0f;
     private static final float[] COMBO_HIT_TICKS = {15.0f, 35.0f, 53.4f};
 
-    private static final int POST_ATTACK_COOLDOWN = 30; //1.5s breather between attacks
+    private static final int POST_ATTACK_COOLDOWN = 25;
 
     private final ShardLizardSlasher slasher;
     private State state = State.APPROACH;

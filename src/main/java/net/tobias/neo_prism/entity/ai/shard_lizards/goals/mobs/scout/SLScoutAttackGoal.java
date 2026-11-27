@@ -2,124 +2,140 @@ package net.tobias.neo_prism.entity.ai.shard_lizards.goals.mobs.scout;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.tobias.neo_prism.entity.entities.mobs.shardlizards.ShardLizardScout;
 
-public class SLScoutAttackGoal extends MeleeAttackGoal {
-    private final ShardLizardScout entity;
-    private int attackDelay = 25;
-    private int ticksUntilNextAttack = 10;
-    private boolean shouldCountTillNextAttack = false;
+import java.util.EnumSet;
 
-    public SLScoutAttackGoal(PathfinderMob mob, double speedModifier, boolean followingTargetEvenIfNotSeen) {
-        super(mob, speedModifier, followingTargetEvenIfNotSeen);
-        entity = ((ShardLizardScout) mob);
+public class SLScoutAttackGoal extends Goal {
+    public enum State {
+        APPROACH,
+        COOLDOWN,
+        BITE
     }
 
-    @Override
-    public void start() {
-        super.start();
-        attackDelay = 25;
-        ticksUntilNextAttack = 10;
-    }
+    private static final double APPROACH_SPEED_MODIFIER = 1.45d;
+    private static final double BITE_RANGE = 2.6d;
+    private static final double BITE_RANGE_SQR = BITE_RANGE * BITE_RANGE;
+    private static final double CANCEL_RANGE_SQR = 4.2d * 4.2d;
 
-    @Override
-    public void tick() {
-        super.tick();
-        if (shouldCountTillNextAttack) ticksUntilNextAttack = Math.max(ticksUntilNextAttack - 1, 0);
-    }
+    private static final float BITE_HIT_TICK = 10.0f;
+    private static final int POST_ATTACK_COOLDOWN = 15;
 
-    @Override
-    public void stop() {
-        entity.attackAnimTicks = 0;
-        entity.setIsAttacking(false);
-        super.stop();
+    private final ShardLizardScout scout;
+    private State state;
+    private int stateTicks = 0;
+    private boolean damageApplied = false;
+
+    public SLScoutAttackGoal(ShardLizardScout scout) {
+        this.scout = scout;
+        setFlags(EnumSet.of(Goal.Flag.MOVE, Goal.Flag.LOOK));
     }
 
     @Override
     public boolean canUse() {
-        return !entity.isShedingScale() && super.canUse();
+        return scout.isTargetAlive() && !scout.isDying() && !scout.isShedingScale();
     }
 
     @Override
     public boolean canContinueToUse() {
-        return !entity.isShedingScale() && super.canContinueToUse();
+        return canUse();
     }
 
     @Override
-    protected void checkAndPerformAttack(LivingEntity enemy, double distToEnemySqr) {
-        if (isEnemyWithinAttackDistance(enemy, distToEnemySqr)) {
-            shouldCountTillNextAttack = true;
+    public void start() {
+        enterState(State.APPROACH);
+    }
 
-            if (!entity.isAttacking()) {
-                if (isTimeToStartAttackAnimation()) {
-                    entity.attackAnimTicks = 0;
-                    entity.setAttackDamageApplied(false);
-                    entity.setIsAttacking(true);
-                    resetAttackCooldown();
+    @Override
+    public void stop() {
+        scout.setIsAttacking(false);
+        scout.getNavigation().stop();
+        enterState(State.APPROACH);
+    }
 
-                }
-                return;
-            }
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
 
-            float[] damageTicks = entity.getAttackDamageTicks();
+    private void enterState(State newState) {
+        state = newState;
+        stateTicks = 0;
+    }
 
-            if (entity.isAttacking()) {
-                for (float tick : damageTicks) {
-                    if (!entity.hasAttackDamageApplied() && entity.attackAnimTicks >= tick) {
-                        mob.getLookControl().setLookAt(enemy.getX(), enemy.getEyeY(), enemy.getZ());
-                        performAttack(enemy);
-                        entity.setAttackDamageApplied(true);
-                        break;
-                    }
-                }
-            }
+    @Override
+    public void tick() {
+        if (!scout.isTargetAlive() || scout.isShedingScale()) return;
+        LivingEntity target = scout.target();
+
+        ++stateTicks;
+        double distSqr = scout.distanceToSqr(target);
+
+        switch (state) {
+            case APPROACH -> tickApproach(target, distSqr);
+            case BITE -> tickBite(target, distSqr);
+            case COOLDOWN -> tickCooldown(target);
+        }
+    }
+
+    /** 1. APPROACH: Sprint toward target until within bite range **/
+    private void tickApproach(LivingEntity target, double distSqr) {
+        scout.getLookControl().setLookAt(target, 30.0f, 30.0f);
+
+        if (distSqr <= BITE_RANGE_SQR) {
+            scout.getNavigation().stop();
+            startBite();
             return;
         }
 
-        shouldCountTillNextAttack = false;
-        entity.setIsAttacking(false);
-        entity.attackAnimTicks = 0;
+        scout.getNavigation().moveTo(target, APPROACH_SPEED_MODIFIER);
     }
 
-    private boolean isEnemyWithinAttackDistance(LivingEntity enemy, double distToEnemySqr) {
-        return distToEnemySqr <= getAttackReachSqr(enemy) + 1.0D;
+    private void startBite() {
+        damageApplied = false;
+        scout.attackAnimTicks = 0;
+        scout.setIsAttacking(true);
+        enterState(State.BITE);
     }
 
-    @Override
-    protected void resetAttackCooldown() {
-        ticksUntilNextAttack = adjustedTickDelay(attackDelay * 2);
+    /** 2. BITE: 20-tick animation, deals damage at tick 10 **/
+    private void tickBite(LivingEntity target, double distSqr) {
+        scout.getNavigation().stop();
+        scout.getLookControl().setLookAt(target, 30.0f, 30.0f);
+
+        if (!damageApplied && distSqr > CANCEL_RANGE_SQR) {
+            scout.setIsAttacking(false);
+            enterState(State.APPROACH);
+            return;
+        }
+
+        if (!damageApplied && scout.attackAnimTicks >= BITE_HIT_TICK) {
+            damageApplied = true;
+            scout.swing(InteractionHand.MAIN_HAND);
+
+            if (distSqr <= BITE_RANGE_SQR) {
+                float damage = (float) scout.getAttributeValue(Attributes.ATTACK_DAMAGE) * scout.getConfig().attackMultiplier.get().floatValue();
+                target.hurt(scout.damageSources().mobAttack(scout), damage);
+            }
+        }
+
+        if (!scout.isAttacking()) {
+            enterState(State.COOLDOWN);
+        }
     }
 
-    @Override
-    protected boolean isTimeToAttack() {
-        return ticksUntilNextAttack <= 0;
-    }
+    /** 3. COOLDOWN: Brief breather before next approach/bite **/
+    private void tickCooldown(LivingEntity target) {
+        scout.getNavigation().stop();
+        scout.getLookControl().setLookAt(0.0d, scout.getDeltaMovement().y, 0.0d);
+        if (stateTicks == 1) scout.hurtMarked = true;
 
-    protected boolean isTimeToStartAttackAnimation() {
-        return ticksUntilNextAttack <= attackDelay;
-    }
+        scout.getLookControl().setLookAt(target, 30.0f, 30.0f);
 
-    protected int getTicksUntilNextAttack() {
-        return ticksUntilNextAttack;
-    }
-
-    protected void performAttack(LivingEntity enemy) {
-        entity.attackAnimTicks = 0;
-        resetAttackCooldown();
-        mob.swing(InteractionHand.MAIN_HAND);
-        float damage = 3.0f * entity.getConfig().attackMultiplier.get().floatValue();
-        hurtWithoutKnockback(enemy, damage);
-    }
-
-    private void hurtWithoutKnockback(LivingEntity target, float damage) {
-        Vec3 oldVelocity = target.getDeltaMovement();
-        boolean didDamage = target.hurt(mob.damageSources().mobAttack(mob), damage);
-        if (didDamage) {
-            target.setDeltaMovement(oldVelocity.x, oldVelocity.y, oldVelocity.z);
-            target.hurtMarked = true;
+        if (stateTicks >= POST_ATTACK_COOLDOWN) {
+            enterState(State.APPROACH);
         }
     }
 }

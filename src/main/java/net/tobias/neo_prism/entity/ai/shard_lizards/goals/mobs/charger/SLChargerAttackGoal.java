@@ -19,12 +19,12 @@ import java.util.List;
 public class SLChargerAttackGoal extends Goal {
     private enum State {
         APPROACH,
-        BITING,             // 35 ticks: plays bite animation, deals damage at >= 23.4 ticks, then enters RETREAT
+        BITING,
         RETREAT,
-        DASH_AIMING,        // 60 ticks (3.0s): tracks target & spawns warning particle line; interrupted if target <= 2 blocks
-        DASH_LOCKED_DELAY,  // 10 ticks (0.5s): locked onto final position; interrupted if target <= 2 blocks
-        DASHING,            // Charging toward lockedPos until reached, hit, or wall collision
-        DASH_RECOVERY       // 20 ticks (1.0s): stands still after dash before re-engaging
+        DASH_AIMING,
+        DASH_LOCKED_DELAY,
+        DASHING,
+        DASH_RECOVERY
     }
 
     // Distance Thresholds
@@ -61,8 +61,8 @@ public class SLChargerAttackGoal extends Goal {
     private static final float BITE_HIT_TICK = 23.4f;
     private boolean biteDamageApplied = false;
 
-    private static final double BITE_CANCEL_RANGE_SQR = 4.0d * 4.0d; // 4.0 blocks: cancels windup if target escapes
-    private static final double BITE_HIT_RANGE_SQR = 3.0d * 3.0d;    // 3.0 blocks: max lunge reach at tick 23.4
+    private static final double BITE_CANCEL_RANGE_SQR = 4.0d * 4.0d;
+    private static final double BITE_HIT_RANGE_SQR = 3.0d * 3.0d;
     private boolean biteLanded = false;
     private boolean biteAfterDash = false;
 

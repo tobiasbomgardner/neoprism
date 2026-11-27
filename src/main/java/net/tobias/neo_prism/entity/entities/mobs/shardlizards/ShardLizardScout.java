@@ -40,7 +40,6 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
     public final AnimationState biteAnimationState = new AnimationState();
     private int shedScaleAnimationTicks = 0;
     private boolean shouldDropLizardScale = false;
-    private boolean attackDamageApplied = false;
 
     public ShardLizardScout(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -61,7 +60,8 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
 
     @Override
     public AnimationState[] getAnimationStates() {
-        return new AnimationState[] {idleAnimationState, deathAnimationState, attackAnimationState, shedScaleAnimationState};
+        return new AnimationState[] {idleAnimationState, deathAnimationState, attackAnimationState, biteAnimationState,
+                shedScaleAnimationState};
     }
 
     @Override
@@ -74,18 +74,10 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
         return entityData.get(SHEDING_SCALE);
     }
 
-    public boolean hasAttackDamageApplied() {
-        return attackDamageApplied;
-    }
-
-    public void setAttackDamageApplied(boolean attackDamageApplied) {
-        this.attackDamageApplied = attackDamageApplied;
-    }
-
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new SLScoutAttackGoal(this, 1.5f, true));
+        goalSelector.addGoal(1, new SLScoutAttackGoal(this));
         goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 1.1D));
 
         targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 32, true, false,
@@ -94,10 +86,6 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
                         && (getTarget() == player
                         || getLastHurtByMob() == player
                         || !isWearingLizardScaleFullSet(player))));
-    }
-
-    public float[] getAttackDamageTicks() {
-        return new float[] {10.0f};
     }
 
     @Override
@@ -155,7 +143,7 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Monster.createLivingAttributes()
+        return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 50.0f)
                 .add(Attributes.ARMOR, 5.0f)
                 .add(Attributes.ARMOR_TOUGHNESS, 2.0f)
@@ -197,7 +185,6 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
     public void tick() {
         super.tick();
         if (isDying()) {
-            attackAnimationState.stop();
             return;
         }
 
@@ -219,6 +206,8 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
                     ItemEntity itemEntity = new ItemEntity(level(),
                             position().x + 0.5, position().y + 1.0,
                             position().z + 0.5, drop);
+                    itemEntity.setGlowingTag(true);
+                    itemEntity.setExtendedLifetime();
                     level().addFreshEntity(itemEntity);
                     setSpeed(0.3f);
                 }
