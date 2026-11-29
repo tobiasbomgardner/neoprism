@@ -44,6 +44,15 @@ public class ModBlocks {
     private static final Map<String, Integer> BLOCKS_WITH_INTS = new HashMap<>();
     private static final Map<String, Boolean> BLOCKS_WITH_BOOLEANS = new HashMap<>();
     private static void setupBlocks() {
+        blockMap();
+        blockXP();
+        blockSetTypes();
+        blockSensitivityTypes();
+        blocksWithInts();
+        blocksWithBooleans();
+    }
+
+    private static void blockMap() {
         BLOCK_MAP.put("hay_bale", Blocks.HAY_BLOCK);
         BLOCK_MAP.put("gem_block", Blocks.DIAMOND_BLOCK);
         BLOCK_MAP.put("shattered_shard_ore", Blocks.DIAMOND_ORE);
@@ -66,19 +75,25 @@ public class ModBlocks {
         BLOCK_MAP.put("repstone_brick_stairs", Blocks.STONE_BRICK_STAIRS);
         BLOCK_MAP.put("repstone_brick_slab", Blocks.STONE_BRICK_SLAB);
         BLOCK_MAP.put("repstone_brick_wall", Blocks.STONE_BRICKS);
-
+    }
+    private static void blockXP() {
+        BLOCK_XP.put("shattered_shard_ore", "4,8");
+        BLOCK_XP.put("shattered_shard_deepslate_ore", "4,8");
+    }
+    private static void blockSetTypes() {
         BLOCK_SET_TYPES.put("repstone_button", BlockSetType.IRON);
         BLOCK_SET_TYPES.put("repstone_pressure_plate", BlockSetType.IRON);
         BLOCK_SET_TYPES.put("repstone_door", BlockSetType.STONE);
         BLOCK_SET_TYPES.put("repstone_trapdoor", BlockSetType.STONE);
-
+    }
+    private static void blockSensitivityTypes() {
         BLOCK_SENSITIVITY_TYPES.put("repstone_pressure_plate", PressurePlateBlock.Sensitivity.EVERYTHING);
-
+    }
+    private static void blocksWithInts() {
         BLOCKS_WITH_INTS.put("repstone_button", 30);
+    }
+    private static void blocksWithBooleans() {
         BLOCKS_WITH_BOOLEANS.put("repstone_button", true);
-
-        BLOCK_XP.put("shattered_shard_ore", "4,8");
-        BLOCK_XP.put("shattered_shard_deepslate_ore", "4,8");
     }
 
     public static final Map<String, RegistryObject<Block>> ALL = new HashMap<>();

@@ -10,7 +10,7 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
-import net.tobias.neo_prism.entity.animations.mobs.ShardLizardSlasherAnimations;
+import net.tobias.neo_prism.entity.animations.shardlizards.mobs.ShardLizardSlasherAnimations;
 import net.tobias.neo_prism.entity.entities.mobs.shardlizards.ShardLizardSlasher;
 
 public class ShardLizardSlasherModel<T extends ShardLizardSlasher> extends HierarchicalModel<T> {

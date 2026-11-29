@@ -12,6 +12,7 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
@@ -86,6 +87,7 @@ public class ShardLizardScout extends AbstractShardLizard implements InventoryCa
                         && (getTarget() == player
                         || getLastHurtByMob() == player
                         || !isWearingLizardScaleFullSet(player))));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this, LivingEntity.class));
     }
 
     @Override

@@ -16,6 +16,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -24,7 +25,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.tobias.neo_prism.NeoPrism;
 import net.tobias.neo_prism.config.ModConfigHandler;
-import net.tobias.neo_prism.entity.ai.shard_lizards.goals.miniboss.ShardLizardCommanderAttackGoal;
+import net.tobias.neo_prism.entity.ai.shard_lizards.goals.miniboss.SLCommanderAttackGoal;
 import net.tobias.neo_prism.entity.entities.origins.IAnimatedMiniBoss;
 import net.tobias.neo_prism.entity.entities.origins.IShardLizard;
 import net.tobias.neo_prism.util.EntityUtil;
@@ -63,9 +64,7 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     public final AnimationState threeStrikesComboAnimationState = new AnimationState();
     public final AnimationState doubleWhipHeavySlashesWSlamAnimationState = new AnimationState();
     public final AnimationState vengeanceAnimationState = new AnimationState();
-    private boolean attackDamageApplied = false;
-    private float lastComboDamageTicksReached = -1.0f;
-    private float lastEffectTicksReached = -1.0f;
+    public final AnimationState activateAnimationState = new AnimationState();
     public int vengeanceMeter = 0;
 
     public ShardLizardCommander(EntityType<? extends Monster> entityType, Level level) {
@@ -93,15 +92,21 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
         EntityUtil.applyHealthMultiplier(this, getCombatConfig().hpMultiplier.get());
     }
 
+    @Override
+    public AnimationState[] getAnimationStates() {
+        return new AnimationState[] {idleAnimationState, attackAnimationState, deathAnimationState, stunRoarAnimationState,
+                summonAnimationState, spitFireAnimationState, biteAnimationState, stunSlamAnimationState, whipAnimationState,
+                heavySlashAnimationState, doubleWhipAnimationState, heavySlashesAnimationState, heavySlashesWSlamAnimationState,
+                threeStrikesComboAnimationState, doubleWhipHeavySlashesWSlamAnimationState, vengeanceAnimationState,
+                activateAnimationState};
+    }
+
     public void setIsAttacking(boolean isAttacking) {
         boolean wasAttacking = entityData.get(IS_ATTACKING);
         if (wasAttacking != isAttacking) {
             entityData.set(IS_ATTACKING, isAttacking);
         }
         attackAnimTicks = 0;
-        attackDamageApplied = false;
-        lastComboDamageTicksReached = -1.0f;
-        lastEffectTicksReached = - 1.0f;
     }
 
     public void startAttackAnimation() {
@@ -111,17 +116,12 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
             setAttackType(selectAttackType());
         }
         attackAnimTicks = 0;
-        attackDamageApplied = false;
-        lastComboDamageTicksReached = -1.0f;
-        lastEffectTicksReached = -1.0f;
         setIsAttacking(true);
     }
-    public void startAttackAnimation(int forceSet) {
-        setAttackType(forceSet);
+
+    public void startAttack(int attackType) {
+        setAttackType(attackType);
         attackAnimTicks = 0;
-        attackDamageApplied = false;
-        lastComboDamageTicksReached = -1.0f;
-        lastEffectTicksReached = -1.0f;
         setIsAttacking(true);
     }
 
@@ -154,30 +154,6 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
 
         int[] common = {BITE, WHIP, HEAVY_SLASH};
         return common[getRandom().nextInt(common.length)];
-    }
-
-    public boolean hasAttackDamageApplied() {
-        return attackDamageApplied;
-    }
-
-    public void setAttackDamageApplied(boolean attackDamageApplied) {
-        this.attackDamageApplied = attackDamageApplied;
-    }
-
-    public float getLastComboDamageTicksReached() {
-        return lastComboDamageTicksReached;
-    }
-
-    public void setLastComboDamageTicksReached(float lastComboDamageTicksReached) {
-        this.lastComboDamageTicksReached = lastComboDamageTicksReached;
-    }
-
-    public float getLastEffectTicksReached() {
-        return lastEffectTicksReached;
-    }
-
-    public void setLastEffectTicksReached(float lastEffectTicksReached) {
-        this.lastEffectTicksReached = lastEffectTicksReached;
     }
 
     public float[] getAttackDamageTick() {
@@ -341,15 +317,16 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new ShardLizardCommanderAttackGoal(this, 1.5f, true));
+        goalSelector.addGoal(1, new SLCommanderAttackGoal(this, 1.5f, true));
         goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 1.1D));
         goalSelector.addGoal(3, new RandomLookAroundGoal(this));
 
         targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, Player.class, true, false));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this, LivingEntity.class));
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Monster.createLivingAttributes()
+        return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 200f)
                 .add(Attributes.ARMOR, 20f)
                 .add(Attributes.ARMOR_TOUGHNESS, 10f)

@@ -29,9 +29,7 @@ public class IAnimatedMiniBoss extends IAnimatedMob {
     public int inActiveTicks = INACTIVE_TICKS;
     public int returnToSpawnTicks = RETURN_TO_SPAWN_TICKS;
     public final int REDUCED_DAMAGE_TICKS = 100;
-    public final int TICKS_WITHOUT_TARGET = 60;
     public int reducedDamageTicks = REDUCED_DAMAGE_TICKS;
-    public int ticksWithoutTarget = TICKS_WITHOUT_TARGET;
     public int hurtCount = 0;
     private BlockPos homePos;
 
@@ -66,26 +64,9 @@ public class IAnimatedMiniBoss extends IAnimatedMob {
         super.readAdditionalSaveData(tag);
     }
 
-    public void regainHealthWithoutTarget(float amount, float speed) {
-        if (!level().isClientSide) {
-            if (!targetIsNotNull() && ticksWithoutTarget > 0 && !isAttacking()) {
-                --ticksWithoutTarget;
-            }
-            if (ticksWithoutTarget <= 0 && !targetIsNotNull()) {
-                if (tickCount % speed == 0) {
-                    heal(amount);
-                }
-            }
-            if (targetIsNotNull()) {
-                ticksWithoutTarget = TICKS_WITHOUT_TARGET;
-            }
-        }
-    }
-
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor levelAccessor, DifficultyInstance difficulty, MobSpawnType type, SpawnGroupData spawnData, CompoundTag tag) {
         SpawnGroupData data =  super.finalizeSpawn(levelAccessor, difficulty, type, spawnData, tag);
-        setHomePos(blockPosition());
         return data;
     }
 
@@ -95,7 +76,6 @@ public class IAnimatedMiniBoss extends IAnimatedMob {
         if (inActiveTicks > 0) inActiveTicks--;
         if (returnToSpawnTicks > 0 && inActiveTicks <= 0 && getHomePos().distToCenterSqr(position()) >= 255) returnToSpawnTicks--;
         if (reducedDamageTicks > 0) reducedDamageTicks--;
-        regainHealthWithoutTarget(20, 15);
         if (target() == null && !level().isClientSide && inActiveTicks > 0) inActiveTicks--;
         if (inActiveTicks <= 0 && returnToSpawnTicks <= 0 && !level().isClientSide && getHomePos().distToCenterSqr(position()) >= 255) {
             moveToBlockPos(getHomePos());
@@ -124,6 +104,7 @@ public class IAnimatedMiniBoss extends IAnimatedMob {
     public void onAddedToWorld() {
         super.onAddedToWorld();
         setPersistenceRequired();
+        setHomePos(blockPosition());
     }
 
     @Override

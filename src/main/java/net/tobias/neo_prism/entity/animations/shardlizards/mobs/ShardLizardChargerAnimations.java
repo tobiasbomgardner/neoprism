@@ -1,4 +1,4 @@
-package net.tobias.neo_prism.entity.animations.mobs;
+package net.tobias.neo_prism.entity.animations.shardlizards.mobs;
 
 import net.minecraft.client.animation.AnimationChannel;
 import net.minecraft.client.animation.AnimationDefinition;

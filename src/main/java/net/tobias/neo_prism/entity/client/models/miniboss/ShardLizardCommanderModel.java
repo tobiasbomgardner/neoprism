@@ -7,7 +7,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
-import net.tobias.neo_prism.entity.animations.mobs.miniboss.ShardLizardCommanderAnimations;
+import net.tobias.neo_prism.entity.animations.shardlizards.miniboss.ShardLizardCommanderAnimations;
 import net.tobias.neo_prism.entity.entities.mobs.miniboss.ShardLizardCommander;
 
 public class ShardLizardCommanderModel<T extends ShardLizardCommander> extends HierarchicalModel<T> {

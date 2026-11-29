@@ -8,6 +8,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
@@ -73,6 +74,7 @@ public class ShardLizardSpikeThrower extends AbstractShardLizard implements Rang
         goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 1.1D));
 
         targetSelector.addGoal(0, new NearestAttackableTargetGoal<>(this, Player.class, true, false));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this, LivingEntity.class));
     }
 
     public static AttributeSupplier.Builder createAttributes() {

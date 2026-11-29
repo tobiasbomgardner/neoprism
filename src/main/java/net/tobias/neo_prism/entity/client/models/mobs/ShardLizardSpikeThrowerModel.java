@@ -7,7 +7,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
-import net.tobias.neo_prism.entity.animations.mobs.ShardLizardSpikeThrowerAnimations;
+import net.tobias.neo_prism.entity.animations.shardlizards.mobs.ShardLizardSpikeThrowerAnimations;
 import net.tobias.neo_prism.entity.entities.mobs.shardlizards.ShardLizardSpikeThrower;
 
 public class ShardLizardSpikeThrowerModel<T extends ShardLizardSpikeThrower> extends HierarchicalModel<T> {
