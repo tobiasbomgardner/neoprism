@@ -362,13 +362,11 @@ public class ModConfigHandler {
 
                         public static class VENGEANCE {
                             public final ForgeConfigSpec.BooleanValue isLocked;
-                            public final ForgeConfigSpec.BooleanValue announceMeterStatus;
                             public final ForgeConfigSpec.IntValue vengeanceFireMark;
 
                             public VENGEANCE(final ForgeConfigSpec.Builder builder) {
                                 builder.push("VENGEANCE");
                                 isLocked = ConfigUtils.booleanConfigOption(builder, getTranslationKey("MobSharLizCommCombVENGHPLocked"), "SLCommander VENGEANCE Locked Behind 50% HP", false, "Whether VENGEANCE should be locked behind 50% hp.", "Allowed Values: true, false", "Default: false");
-                                announceMeterStatus = ConfigUtils.booleanConfigOption(builder, getTranslationKey("MobSharLizCommCombVENGShouldAnnounceMeterValue"), "SLCommander Announce VENGEANCE METER Value", false, "Whether to announce the Commander's VENGEANCE METER status.", "Allowed Values: true, false", "Default: false");
                                 vengeanceFireMark = ConfigUtils.intConfigOption(builder, getTranslationKey("MobSharLizCommCombVENGFireValue"), "SLCommander VENGEANCE Fire Value", 10, 1, 100, "The VENGEANCE METER value to use VENGEANCE at. The VENGEANCE METER goes up 1 everytime the Commander takes damage, or 2 when that damage is ranged. Is goes down by 1 everytime the Commander successfully lands a hit.", "Allowed Range: 0 ~ " + MAX_INT, "Default: 10");
                                 builder.pop();
                             }

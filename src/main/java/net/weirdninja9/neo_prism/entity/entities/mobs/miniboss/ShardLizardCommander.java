@@ -1,15 +1,11 @@
 package net.weirdninja9.neo_prism.entity.entities.mobs.miniboss;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -369,26 +365,6 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
         int oldVal = getVengeanceMeterValue();
         int newVal = Mth.clamp(oldVal + amount, 0, maxMark);
         entityData.set(VENGEANCE_METER_VALUE, newVal);
-
-        if (!level().isClientSide && newVal != oldVal && getVengeanceConfig().announceMeterStatus.get()) {
-            announceVengeanceToContributors(newVal, maxMark);
-        }
-    }
-
-    private void announceVengeanceToContributors(int current, int max) {
-        if (!(level() instanceof ServerLevel serverLevel)) return;
-
-        Component messageComponent = Component.literal("Commander Vengeance: " + current + " / " + max)
-                .withStyle(ChatFormatting.DARK_RED);
-        ClientboundSetActionBarTextPacket packet = new ClientboundSetActionBarTextPacket(messageComponent);
-
-        for (UUID uuid : vengeanceContributors.keySet()) {
-            if (serverLevel.getEntity(uuid) instanceof ServerPlayer serverPlayer
-                    && serverPlayer.isAlive()
-                    && serverPlayer.distanceToSqr(this) <= 10000.0d) {
-                serverPlayer.connection.send(packet);
-            }
-        }
     }
 
     @Override
