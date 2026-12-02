@@ -498,12 +498,14 @@ public class SLCommanderAttackGoal extends Goal {
             lockedPitch = commander.getXRot();
             facingLocked = true;
         } else if (target != null && target.isAlive()) {
-            // Slowly sweep yaw toward the target so the flame stream tracks them
+            // Spin slightly faster in Phase 2 (Soul Fire phase)
+            float turnSpeed = commander.isSoulFirePhase() ? MAX_SPIT_TURN_DEG * 1.15f : MAX_SPIT_TURN_DEG;
+
             double dx = target.getX() - commander.getX();
             double dz = target.getZ() - commander.getZ();
             float desiredYaw = (float) (Mth.atan2(dz, dx) * (180.0d / Math.PI)) - 90.0f;
             float yawDiff = Mth.wrapDegrees(desiredYaw - lockedYaw);
-            lockedYaw += Mth.clamp(yawDiff, -MAX_SPIT_TURN_DEG, MAX_SPIT_TURN_DEG);
+            lockedYaw += Mth.clamp(yawDiff, -turnSpeed, turnSpeed);
         }
 
         commander.setYRot(lockedYaw);
@@ -583,52 +585,46 @@ public class SLCommanderAttackGoal extends Goal {
 
     /**
      * =======================================================================
-     * 4. VENGEANCE (175 lift -> 220 invisible -> 230 TP -> 313.4 strike + shake)
+     * 4. VENGEANCE (5 lift -> 65 invisible -> 85 TP -> 95.8 strike + shake)
      * =======================================================================
      **/
     private void tickVengeance(int animTick) {
         if (!(commander.level() instanceof ServerLevel serverLevel)) return;
 
-        float[] effectTicks = commander.getEffectTicks(); // {175.0f, 220.0f, 230.0f, 240.0f}
-        float liftStartTick   = effectTicks[0];
-        float liftEndTick     = effectTicks[1];
-        float tpInvisibleTick = effectTicks[2];
-        float reappearTick    = effectTicks[3];
+        float[] effectTicks = commander.getEffectTicks(); // {5.0f, 6.5f, 85.0f}
+        float liftStartTick = effectTicks[0];
+        float liftEndInvisibleTick = effectTicks[1];
+        float tpRevealTick = effectTicks[2];
 
-        // 175.0 -> 220.0: Lift ~5 blocks into the air
-        if (animTick >= liftStartTick && animTick < liftEndTick) {
+        // 5.0 -> 65.0: Smoothly lift ~6 blocks into the air over 3 seconds
+        if (animTick >= liftStartTick && animTick < liftEndInvisibleTick) {
             if (!liftStarted) {
                 liftStarted = true;
                 liftStartY = commander.getY();
                 commander.setNoGravity(true);
             }
-            float progress = Mth.clamp((animTick - liftStartTick) / (liftEndTick - liftStartTick), 0.0f, 1.0f);
-            double targetY = liftStartY + (5.0d * progress);
+            float progress = Mth.clamp((animTick - liftStartTick) / (liftEndInvisibleTick - liftStartTick), 0.0f, 1.0f);
+            double targetY = liftStartY + (6.0d * progress);
             commander.setDeltaMovement(0.0d, (targetY - commander.getY()) * 0.4d, 0.0d);
         }
 
-        // 220.0 -> 230.0: Stop lifting and hover
-        if (animTick >= liftEndTick && animTick < tpInvisibleTick) {
-            commander.setDeltaMovement(Vec3.ZERO);
-        }
-
-        // 230.0: Go invisible and teleport to HOME
-        if (animTick >= tpInvisibleTick && !wentInvisible) {
+        // 65.0: Stop lifting & go invisible
+        if (animTick >= liftEndInvisibleTick && !wentInvisible) {
             wentInvisible = true;
             commander.setDeltaMovement(Vec3.ZERO);
-            commander.setNoGravity(false);
             commander.setInvisible(true);
+        }
+
+        // 85.0: TP to HOME & reveal
+        if (animTick >= tpRevealTick && !becameVisible) {
+            becameVisible = true;
+            commander.setNoGravity(false);
+            commander.setInvisible(false);
 
             BlockPos home = commander.getHomePos();
             if (home != null) {
                 commander.teleportTo(home.getX() + 0.5d, home.getY(), home.getZ() + 0.5d);
             }
-        }
-
-        // 240.0: Become visible once more at HOME
-        if (animTick >= reappearTick && !becameVisible) {
-            becameVisible = true;
-            commander.setInvisible(false);
 
             LivingEntity lookTarget = commander.getTarget();
             if (lookTarget != null && lookTarget.isAlive()) {
@@ -641,8 +637,8 @@ public class SLCommanderAttackGoal extends Goal {
             }
         }
 
-        // 250.8 (Action Tick): 30-block Soul Fire floor + giant hemisphere + violent screen shake + 10 true damage to all non-Shard-Lizards
-        float actionTick = commander.getAttackDamageTick()[0]; // 250.8f
+        // 95.8 (Action Tick): 30-block Fire/Soul-Fire floor + giant hemisphere + violent screen shake + damage
+        float actionTick = commander.getAttackDamageTick()[0]; // 95.8f
         if (hitIndex == 0 && animTick >= actionTick) {
             hitIndex++;
             commander.setInvisible(false);
@@ -663,16 +659,16 @@ public class SLCommanderAttackGoal extends Goal {
                         serverLevel,
                         player.position(),
                         shakeRadius,
-                        3.2f, // Violent magnitude
-                        30,   // 1.5s full intensity
-                        15    // 0.75s smooth fadeout
+                        3.2f,
+                        30,
+                        15
                 );
             }
 
-            // 2. Spawn 30-block Soul Fire ground carpet + giant Soul Fire hemisphere dome
+            // 2. Spawn 30-block Fire/Soul Fire ground carpet + giant hemisphere dome
             spawnVengeanceNova(serverLevel, commander.getX(), commander.getY(), commander.getZ(), blastRadius);
 
-            // 3. Deal 10.0 true damage to EVERY non-Shard-Lizard entity within 30 blocks
+            // 3. Deal 5.0 (Phase 1) or 10.0 (Phase 2) true damage + ignite
             List<LivingEntity> victims = serverLevel.getEntitiesOfClass(
                     LivingEntity.class,
                     commander.getBoundingBox().inflate(blastRadius),
@@ -681,7 +677,7 @@ public class SLCommanderAttackGoal extends Goal {
                             && commander.distanceToSqr(e) <= blastRadiusSqr
             );
 
-            float dmg = commander.getCurrentAttackDamage()[0]; // Flat 10.0f
+            float dmg = commander.getCurrentAttackDamage()[0];
             for (LivingEntity victim : victims) {
                 victim.setSecondsOnFire(5);
                 victim.hurt(ModDamageTypes.vengeanceDamage(serverLevel, commander), dmg);

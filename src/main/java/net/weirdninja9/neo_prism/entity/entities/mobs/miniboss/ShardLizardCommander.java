@@ -31,6 +31,7 @@ import net.weirdninja9.neo_prism.config.ModConfigHandler;
 import net.weirdninja9.neo_prism.entity.ai.shard_lizards.goals.miniboss.SLCommanderAttackGoal;
 import net.weirdninja9.neo_prism.entity.entities.origins.IAnimatedMiniBoss;
 import net.weirdninja9.neo_prism.entity.entities.origins.IShardLizard;
+import net.weirdninja9.neo_prism.init.ModParticles;
 import net.weirdninja9.neo_prism.util.EntityUtil;
 
 import javax.annotation.Nullable;
@@ -78,6 +79,8 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     private static final int SLEEP_AFTER_NO_TARGET_TICKS = 2400; // 2 minutes (2400 ticks)
     private int stunRoarCooldownTicks = 0;
     private int summonCooldownTicks = 0;
+    private boolean triggeredSoulPhaseTransition = false;
+
 
     @Override
     public int getActivateAnimDurationTicks() {
@@ -245,7 +248,7 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
             case HEAVY_SLASHES_W_SLAM -> new float[] {24.0f, 30.0f, 40.0f};
             case THREE_STRIKES_COMBO -> new float[] {24.0f, 29.0f, 39.0f};
             case DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM -> new float[] {24.0f, 29.0f, 39.0f, 44.0f, 55.0f};
-            case VENGEANCE -> new float[] {250.8f};
+            case VENGEANCE -> new float[] {95.8f};
             default -> new float[] {};
         };
     }
@@ -264,7 +267,7 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
             case HEAVY_SLASHES_W_SLAM -> 55.0f;
             case THREE_STRIKES_COMBO -> 65.0f;
             case DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM -> 70.0f;
-            case VENGEANCE -> 285.0f;
+            case VENGEANCE -> 130.0f;
             default -> 0.0f;
         };
     }
@@ -298,17 +301,12 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
         return getHealth() <= getMaxHealth() * 0.5f;
     }
 
-    /** [0] = 175.0f (Lift Start)
-     * <p>[1] = 220.0f (Lift End)
-     * <p>[2] = 230.0f (Go Invisible & Teleport Home)
-     * <p>[3] = 240.0f (Become Visible Again)
+    /** [0] = 5.0f  (Lift Start)
+     * <p>[1] = 65.0f  (Lift End + Go Invisible)
+     * <p>[2] = 85.0f (TP Home + Reveal)
      */
     public float[] getEffectTicks() {
-        if (getAttackType() == VENGEANCE) {
-            return new float[] {175.0f, 220.0f, 230.0f, 240.0f};
-        } else {
-            return new float[] {};
-        }
+        return new float[]{5.0f, 65.0f, 85.0f};
     }
 
     public int getAttackType() {
@@ -453,7 +451,6 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     @Override
     public void tick() {
         super.tick();
-        // Safety guard: ensure Commander is never stuck invulnerable when active and not in VENGEANCE
         if (!level().isClientSide && isActive() && !(isAttacking() && getAttackType() == VENGEANCE)) {
             if (isInvulnerable()) {
                 setInvulnerable(false);
@@ -462,6 +459,20 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
         if (!level().isClientSide) {
             if (stunRoarCooldownTicks > 0) stunRoarCooldownTicks--;
             if (summonCooldownTicks > 0) summonCooldownTicks--;
+            if (isSoulFirePhase() && !triggeredSoulPhaseTransition) {
+                triggeredSoulPhaseTransition = true;
+                if (level() instanceof ServerLevel serverLevel) {
+                    serverLevel.sendParticles(
+                            ModParticles.SOUL_FLAME.get(),
+                            getX(), getY() + (getBbHeight() * 0.5d), getZ(),
+                            120,
+                            getBbWidth() * 0.6d, getBbHeight() * 0.45d, getBbWidth() * 0.6d,
+                            0.18d
+                    );
+                }
+            } else if (!isSoulFirePhase()) {
+                triggeredSoulPhaseTransition = false;
+            }
         }
         if (!level().isClientSide && isActive() && !isAttacking()) {
             if (getTarget() == null || !getTarget().isAlive()) {

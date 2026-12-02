@@ -79,6 +79,11 @@ public class ShardLizardCommanderRenderer extends MobRenderer<ShardLizardCommand
     }
 
     public static class CommanderCorruptionLayer extends RenderLayer<ShardLizardCommander, ShardLizardCommanderModel<ShardLizardCommander>> {
+        private boolean wasInVengeance = false;
+        private float vengeanceFadeStartAge = -1.0f;
+        private float soulPhaseStartAge = -1.0f;
+        private boolean soulTextureLocked = false;
+
         public CommanderCorruptionLayer(RenderLayerParent<ShardLizardCommander, ShardLizardCommanderModel<ShardLizardCommander>> parent) {
             super(parent);
         }
@@ -86,20 +91,71 @@ public class ShardLizardCommanderRenderer extends MobRenderer<ShardLizardCommand
         @Override
         public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, ShardLizardCommander entity,
                            float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+            // Update Phase 2 texture state even while invisible so it never resets or flickers!
+            if (entity.isSoulFirePhase()) {
+                if (!soulTextureLocked) {
+                    if (soulPhaseStartAge < 0.0f) {
+                        soulPhaseStartAge = ageInTicks;
+                    }
+                    if (ageInTicks - soulPhaseStartAge >= 5.0f) {
+                        soulTextureLocked = true;
+                    }
+                }
+            } else {
+                soulPhaseStartAge = -1.0f;
+                soulTextureLocked = false;
+            }
+
             if (entity.isInvisible()) {
                 return;
             }
 
-            // Index 0 = fire.png (Phase 1, > 50% HP), Index 1 = soul_fire.png (Phase 2, <= 50% HP)
-            int phaseIndex = entity.isSoulFirePhase() ? 1 : 0;
-            ResourceLocation texture = CORRUPTION[phaseIndex];
+            ResourceLocation texture = CORRUPTION[soulTextureLocked ? 1 : 0];
+            int overlayCoords = LivingEntityRenderer.getOverlayCoords(entity, 0.0f);
 
-            VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(texture));
+            // 1. Normal shaded pass (looks completely non-emissive at rest)
+            VertexConsumer normalVc = buffer.getBuffer(RenderType.entityTranslucent(texture));
             getParentModel().renderToBuffer(
-                    poseStack, vc, packedLight,
-                    LivingEntityRenderer.getOverlayCoords(entity, 0.0f),
+                    poseStack, normalVc, packedLight,
+                    overlayCoords,
                     1.0f, 1.0f, 1.0f, 1.0f
             );
+
+            // 2. Fullbright emissive pass: full brightness during VENGEANCE, then 25-tick smooth fade to off
+            float glow = calculateCorruptionGlow(entity, ageInTicks);
+            if (glow > 0.001f) {
+                VertexConsumer emissiveVc = buffer.getBuffer(RenderType.eyes(texture));
+                getParentModel().renderToBuffer(
+                        poseStack, emissiveVc, 15728640,
+                        overlayCoords,
+                        glow, glow, glow, 1.0f
+                );
+            }
+        }
+
+        private float calculateCorruptionGlow(ShardLizardCommander entity, float ageInTicks) {
+            boolean inVengeance = entity.isAttacking() && entity.getAttackType() == ShardLizardCommander.VENGEANCE;
+
+            if (inVengeance) {
+                wasInVengeance = true;
+                vengeanceFadeStartAge = -1.0f;
+                return 1.0f;
+            }
+
+            if (wasInVengeance) {
+                if (Float.compare(vengeanceFadeStartAge, 0.0f) == -1) {
+                    vengeanceFadeStartAge = ageInTicks;
+                }
+                float elapsed = ageInTicks - vengeanceFadeStartAge;
+                float fadeDuration = 25.0f; // 1.25 seconds — smooth, clearly visible fade back to off
+                if (Float.compare(elapsed, fadeDuration) == -1) {
+                    return Mth.lerp(elapsed / fadeDuration, 1.0f, 0.0f);
+                }
+                wasInVengeance = false;
+                vengeanceFadeStartAge = -1.0f;
+            }
+
+            return 0.0f;
         }
     }
 
@@ -186,7 +242,8 @@ public class ShardLizardCommanderRenderer extends MobRenderer<ShardLizardCommand
                         return evaluatePulseWithTransition(t, 10.0f, 50.0f);
 
                     case ShardLizardCommander.VENGEANCE:
-                        return evaluatePulseWithTransition(t, 155.0f, 260.0f);
+                        // Pulse dark -> bright -> dark across the 130-tick Vengeance animation
+                        return evaluatePulseWithTransition(t, 5.0f, 125.0f);
 
                     default:
                         return BASE_BRIGHTNESS;
