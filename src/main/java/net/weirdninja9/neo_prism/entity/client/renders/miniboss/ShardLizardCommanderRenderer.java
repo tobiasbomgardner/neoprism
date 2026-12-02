@@ -48,8 +48,8 @@ public class ShardLizardCommanderRenderer extends MobRenderer<ShardLizardCommand
 
     public ShardLizardCommanderRenderer(EntityRendererProvider.Context context) {
         super(context, new ShardLizardCommanderModel<>(context.bakeLayer(ModModelLayers.SHARD_LIZARD_COMMANDER_LAYER)), 1f);
-        addLayer(new CommanderEmissiveLayer(this));
         addLayer(new CommanderCorruptionLayer(this));
+        addLayer(new CommanderEmissiveLayer(this));
         addLayer(new BpeEmissiveLayer(this));
     }
 
