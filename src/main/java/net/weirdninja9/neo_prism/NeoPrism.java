@@ -22,6 +22,7 @@ import net.weirdninja9.neo_prism.entity.client.renders.effect_renders.FallingBlo
 import net.weirdninja9.neo_prism.entity.client.renders.mobs.*;
 import net.weirdninja9.neo_prism.entity.client.renders.miniboss.ShardLizardCommanderRenderer;
 import net.weirdninja9.neo_prism.particles.Flame;
+import net.weirdninja9.neo_prism.particles.SoulFlame;
 import org.slf4j.Logger;
 
 @Mod(NeoPrism.MOD_ID)
@@ -88,6 +89,7 @@ public class NeoPrism {
         @SubscribeEvent
         public static void registerParticleFactories(RegisterParticleProvidersEvent event) {
             event.registerSpriteSet(ModParticles.FLAME.get(), Flame.Provider::new);
+            event.registerSpriteSet(ModParticles.SOUL_FLAME.get(), SoulFlame.Provider::new);
         }
     }
 }
