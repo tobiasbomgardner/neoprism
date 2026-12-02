@@ -14,8 +14,13 @@ import javax.annotation.Nullable;
 public class ModDamageTypes {
     public static final ResourceKey<DamageType> VENGEANCE_DAMAGE =
             ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(NeoPrism.MOD_ID, "vengeance"));
+    public static final ResourceKey<DamageType> CUSTOM_FIRE_DAMAGE =
+            ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(NeoPrism.MOD_ID, "custom_fire_damage"));
 
     public static DamageSource vengeanceDamage(Level level, @Nullable Entity attacker) {
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(VENGEANCE_DAMAGE), attacker);
+    }
+    public static DamageSource customFireDamage(Level level, @Nullable Entity attacker) {
+        return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(CUSTOM_FIRE_DAMAGE), attacker);
     }
 }

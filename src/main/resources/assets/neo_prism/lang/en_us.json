@@ -239,6 +239,8 @@
   "_COMMENT": "DAMAGE TYPES",
   "death.attack.neo_prism.vengeance": "%2$s Took Vengeance On %1$s",
   "death.attack.neo_prism.vengeance.player": "%2$s Took Vengeance On %1$s",
+  "death.attack.neo_prism.custom_fire": "%1$s was incinerated by %2$s",
+  "death.attack.neo_prism.custom_fire.player": "%1$s was incinerated by %2$s",
 
   "_COMMENT": "EFFECTS",
   "effect.neo_prism.paralysis": "Paralyzed",

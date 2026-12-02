@@ -211,10 +211,10 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
         if (roll < 0.05f) {
             return DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM;
         }
-        if (roll < 0.23f) { // Dedicated 18% chance for SPIT_FIRE!
+        if (roll < 0.13f) {
             return SPIT_FIRE;
         }
-        if (roll < 0.38f) {
+        if (roll < 0.35f) {
             List<Integer> secondRarest = new ArrayList<>();
             secondRarest.add(THREE_STRIKES_COMBO);
             secondRarest.add(HEAVY_SLASHES_W_SLAM);
@@ -222,13 +222,14 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
 
             if (canUseStunRoar()) {
                 secondRarest.add(STUN_ROAR);
+                secondRarest.add(STUN_ROAR);
             }
             if (canUseSummon()) {
                 secondRarest.add(SUMMON);
             }
             return secondRarest.get(getRandom().nextInt(secondRarest.size()));
         }
-        if (roll < 0.58f) {
+        if (roll < 0.55f) {
             int[] thirdRarest = {HEAVY_SLASHES, DOUBLE_WHIP};
             return thirdRarest[getRandom().nextInt(thirdRarest.length)];
         }
@@ -284,7 +285,7 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
             case HEAVY_SLASHES_W_SLAM -> scaleArray(new float[]{9.0f, 10.0f, 12.5f}, combat.heavySlashesWithSlamMultiplier.get());
             case THREE_STRIKES_COMBO -> scaleArray(new float[]{7.5f, 8.5f, 11.5f}, combat.threeComboMultiplier.get());
             case DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM -> scaleArray(new float[]{6.0f, 6.5f, 8.5f, 9.5f, 12.5f}, combat.doubleWhipHeavySlashesWithSlamMultiplier.get());
-            case VENGEANCE -> new float[]{10.0f};
+            case VENGEANCE -> new float[]{isSoulFirePhase() ? 10.0f : 5.0f};
             default -> new float[]{8.0f};
         };
     }
@@ -295,6 +296,10 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
             scaled[i] = (float) (base[i] * mult);
         }
         return scaled;
+    }
+
+    public boolean isSoulFirePhase() {
+        return getHealth() <= getMaxHealth() * 0.5f;
     }
 
     /** [0] = 175.0f (Lift Start)

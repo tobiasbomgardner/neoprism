@@ -28,6 +28,10 @@ public class ShardLizardCommanderRenderer extends MobRenderer<ShardLizardCommand
             rl("textures/entity/shard_lizards/commander/main/pink.png"),
             rl("textures/entity/shard_lizards/commander/main/white.png")
     };
+    private static final ResourceLocation[] CORRUPTION = new ResourceLocation[] {
+            rl("textures/entity/shard_lizards/commander/corruption/fire.png"),
+            rl("textures/entity/shard_lizards/commander/corruption/soul_fire.png")
+    };
     private static final ResourceLocation[] EMISSIVE = new ResourceLocation[] {
             rl("textures/entity/shard_lizards/commander/emissive/red.png"),
             rl("textures/entity/shard_lizards/commander/emissive/orange.png"),
@@ -45,6 +49,7 @@ public class ShardLizardCommanderRenderer extends MobRenderer<ShardLizardCommand
     public ShardLizardCommanderRenderer(EntityRendererProvider.Context context) {
         super(context, new ShardLizardCommanderModel<>(context.bakeLayer(ModModelLayers.SHARD_LIZARD_COMMANDER_LAYER)), 1f);
         addLayer(new CommanderEmissiveLayer(this));
+        addLayer(new CommanderCorruptionLayer(this));
         addLayer(new BpeEmissiveLayer(this));
     }
 
@@ -71,6 +76,31 @@ public class ShardLizardCommanderRenderer extends MobRenderer<ShardLizardCommand
     @Override
     protected float getFlipDegrees(ShardLizardCommander entity) {
         return entity.isDying() ? 0.0f : super.getFlipDegrees(entity);
+    }
+
+    public static class CommanderCorruptionLayer extends RenderLayer<ShardLizardCommander, ShardLizardCommanderModel<ShardLizardCommander>> {
+        public CommanderCorruptionLayer(RenderLayerParent<ShardLizardCommander, ShardLizardCommanderModel<ShardLizardCommander>> parent) {
+            super(parent);
+        }
+
+        @Override
+        public void render(PoseStack poseStack, MultiBufferSource buffer, int packedLight, ShardLizardCommander entity,
+                           float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
+            if (entity.isInvisible()) {
+                return;
+            }
+
+            // Index 0 = fire.png (Phase 1, > 50% HP), Index 1 = soul_fire.png (Phase 2, <= 50% HP)
+            int phaseIndex = entity.isSoulFirePhase() ? 1 : 0;
+            ResourceLocation texture = CORRUPTION[phaseIndex];
+
+            VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(texture));
+            getParentModel().renderToBuffer(
+                    poseStack, vc, packedLight,
+                    LivingEntityRenderer.getOverlayCoords(entity, 0.0f),
+                    1.0f, 1.0f, 1.0f, 1.0f
+            );
+        }
     }
 
     public static class CommanderEmissiveLayer extends RenderLayer<ShardLizardCommander, ShardLizardCommanderModel<ShardLizardCommander>> {

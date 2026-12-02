@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "neo_prism:vengeance"
+    "neo_prism:vengeance",
+    "neo_prism:custom_fire_damage"
   ]
 }

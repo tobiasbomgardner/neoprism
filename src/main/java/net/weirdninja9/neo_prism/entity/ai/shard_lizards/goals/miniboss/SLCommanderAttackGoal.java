@@ -26,6 +26,8 @@ import java.util.EnumSet;
 import java.util.List;
 
 public class SLCommanderAttackGoal extends Goal {
+    private record DelayedSummonFlameDome(double x, double y, double z, int ticksRemaining) {}
+
     private final ShardLizardCommander commander;
     private final double speedModifier;
 
@@ -41,12 +43,14 @@ public class SLCommanderAttackGoal extends Goal {
     private int totalSummonIndex = 0;
     private int summonDelayTicks = 0;
     private final List<IAnimatedMonster> pendingSummons = new ArrayList<>();
+    private final List<DelayedSummonFlameDome> delayedSummonDomes = new ArrayList<>();
 
     // SPIT_FIRE tracking
     private float lockedYaw = 0.0f;
     private float lockedPitch = 0.0f;
     private boolean facingLocked = false;
     private static final float MAX_SPIT_TURN_DEG = 2.5f; // Was 1.75f (35°/sec) -> now 50°/sec
+    private boolean chainSpitFireAfterRoar = false;
 
     // SPIT_FIRE mouth tuning offsets
     private static final double MOUTH_EXTRA_FORWARD = 1.1d; // Blocks past the front edge of the hitbox
@@ -106,6 +110,8 @@ public class SLCommanderAttackGoal extends Goal {
         commander.setInvisible(false);
         commander.setNoGravity(false);
         commander.setSummonAnimPaused(false);
+        chainSpitFireAfterRoar = false;
+        delayedSummonDomes.clear();
         if (commander.isDying() || !isUninterruptibleOrRangedSpecial(commander.getAttackType())) {
             commander.setIsAttacking(false);
         }
@@ -114,18 +120,35 @@ public class SLCommanderAttackGoal extends Goal {
 
     @Override
     public void tick() {
-        if (attackCooldownTicks > 0) attackCooldownTicks--;
-        if (stunRoarCooldownTicks > 0) stunRoarCooldownTicks--;
-        if (summonCooldownTicks > 0) summonCooldownTicks--;
+        if (attackCooldownTicks > 0) {
+            attackCooldownTicks--;
+        }
 
-        // Safety net: if SUMMON animation finished during entity tick(), release summons immediately!
+        // 1. Process delayed second hemisphere (vanilla FLAME / SOUL_FIRE_FLAME) for SUMMON
+        if (!delayedSummonDomes.isEmpty() && commander.level() instanceof ServerLevel serverLevel) {
+            var nextTickDomes = new ArrayList<DelayedSummonFlameDome>();
+            for (DelayedSummonFlameDome dome : delayedSummonDomes) {
+                if (Integer.compare(dome.ticksRemaining(), 1) != 1) {
+                    spawnSummonSecondaryFlameDome(serverLevel, dome.x(), dome.y(), dome.z());
+                } else {
+                    nextTickDomes.add(new DelayedSummonFlameDome(dome.x(), dome.y(), dome.z(), dome.ticksRemaining() - 1));
+                }
+            }
+            delayedSummonDomes.clear();
+            delayedSummonDomes.addAll(nextTickDomes);
+        }
+
+        // Safety net: if SUMMON animation finished during entity tick(), release summons immediately
         if (!pendingSummons.isEmpty() && (!commander.isAttacking() || commander.getAttackType() != ShardLizardCommander.SUMMON)) {
             releasePendingSummons();
         }
 
         // Check Vengeance threshold
         int vengeanceThreshold = commander.getVengeanceConfig().vengeanceFireMark.get();
-        if (commander.getVengeanceMeterValue() >= vengeanceThreshold
+        boolean hpGatePassed = !commander.getVengeanceConfig().isLocked.get()
+                || Float.compare(commander.getHealth(), commander.getMaxHealth() * 0.5f) != 1;
+
+        if (hpGatePassed && Integer.compare(commander.getVengeanceMeterValue(), vengeanceThreshold) != -1
                 && (!commander.isAttacking() || commander.getAttackType() != ShardLizardCommander.VENGEANCE)) {
             if (!commander.isAttacking()) {
                 beginAttack(ShardLizardCommander.VENGEANCE);
@@ -142,6 +165,13 @@ public class SLCommanderAttackGoal extends Goal {
 
         if (commander.isAttacking()) {
             tickActiveAttack(target);
+            return;
+        }
+
+        // 2. Immediately chain SPIT_FIRE right after STUN_ROAR finishes!
+        if (chainSpitFireAfterRoar) {
+            chainSpitFireAfterRoar = false;
+            beginAttack(ShardLizardCommander.SPIT_FIRE);
             return;
         }
 
@@ -164,15 +194,18 @@ public class SLCommanderAttackGoal extends Goal {
                 commander.getNavigation().stop();
                 commander.startAttackAnimation();
                 onAttackStarted(commander.getAttackType());
-            } else if (distSqr <= spitRangeSqr && commander.getRandom().nextFloat() < 0.03f) {
-                // Target is outside melee reach but inside Spit Fire range -> 3% chance per tick to launch SPIT_FIRE!
+            } else if (distSqr <= spitRangeSqr && commander.getRandom().nextFloat() < 0.012f) {
+                // 3. Rebalanced standalone ranged SPIT_FIRE (lowered from 0.03f -> 0.012f)
                 beginAttack(ShardLizardCommander.SPIT_FIRE);
-            } else if (distSqr <= 400.0d && commander.getRandom().nextFloat() < 0.02f) {
+            } else if (distSqr <= 400.0d && commander.getRandom().nextFloat() < 0.035f) {
+                // 3. Rebalanced ranged STUN_ROAR / SUMMON roll (raised from 0.02f -> 0.035f)
                 boolean canRoar = commander.canUseStunRoar() && distSqr <= 256.0d;
                 boolean canSummon = commander.canUseSummon();
 
                 if (canRoar && canSummon) {
-                    beginAttack(commander.getRandom().nextBoolean() ? ShardLizardCommander.STUN_ROAR : ShardLizardCommander.SUMMON);
+                    beginAttack(commander.getRandom().nextFloat() < 0.65f
+                            ? ShardLizardCommander.STUN_ROAR
+                            : ShardLizardCommander.SUMMON);
                 } else if (canRoar) {
                     beginAttack(ShardLizardCommander.STUN_ROAR);
                 } else if (canSummon) {
@@ -195,14 +228,6 @@ public class SLCommanderAttackGoal extends Goal {
         if (attackType == ShardLizardCommander.VENGEANCE) {
             queuedVengeance = false;
         }
-        if (attackType == ShardLizardCommander.SPIT_FIRE) {
-            BlockPos home = commander.getHomePos();
-            if (home != null && !commander.level().isClientSide) {
-                commander.getNavigation().stop();
-                commander.teleportTo(home.getX() + 0.5d, home.getY(), home.getZ() + 0.5d);
-                facingLocked = false; // Re-aim toward the target from the new home position
-            }
-        }
         hitIndex = 0;
         roarTriggered = false;
         roarVictims.clear();
@@ -212,6 +237,20 @@ public class SLCommanderAttackGoal extends Goal {
         becameVisible = false;
         commander.setSummonAnimPaused(false);
         commander.triggerAbilityCooldown(attackType);
+
+        if (attackType == ShardLizardCommander.STUN_ROAR) {
+            // Queue SPIT_FIRE to fire immediately once STUN_ROAR ends
+            chainSpitFireAfterRoar = true;
+        }
+
+        if (attackType == ShardLizardCommander.SPIT_FIRE) {
+            BlockPos home = commander.getHomePos();
+            if (home != null && !commander.level().isClientSide) {
+                commander.getNavigation().stop();
+                commander.teleportTo(home.getX() + 0.5d, home.getY(), home.getZ() + 0.5d);
+                facingLocked = false;
+            }
+        }
 
         if (attackType == ShardLizardCommander.SUMMON) {
             summonsRemaining = Mth.clamp(commander.getCombatConfig().summonAmount.get(), 1, 1000);
@@ -315,9 +354,13 @@ public class SLCommanderAttackGoal extends Goal {
 
         // Wait 14 ticks (tick 30) for knockback flight to complete before applying Paralysis
         if (roarTriggered && !roarVictims.isEmpty() && animTick >= 30) {
+            boolean soulPhase = commander.isSoulFirePhase();
             for (LivingEntity victim : roarVictims) {
                 if (victim != null && victim.isAlive()) {
                     victim.addEffect(new MobEffectInstance(ModEffects.PARALYSIS.get(), 80, 0));
+                    if (soulPhase) {
+                        victim.setSecondsOnFire(3);
+                    }
                 }
             }
             roarVictims.clear();
@@ -378,6 +421,38 @@ public class SLCommanderAttackGoal extends Goal {
 
         // Outward circle "shield" particle burst!
         spawnSummonShieldBurst(serverLevel, spawnX, spawnY, spawnZ);
+        delayedSummonDomes.add(new DelayedSummonFlameDome(spawnX, spawnY, spawnZ, 4));
+    }
+
+    private void spawnSummonSecondaryFlameDome(ServerLevel serverLevel, double centerX, double centerY, double centerZ) {
+        var secondaryParticle = commander.isSoulFirePhase()
+                ? ParticleTypes.SOUL_FIRE_FLAME
+                : ParticleTypes.FLAME;
+
+        int latitudeRings = 16;
+        int maxEquatorialPts = 52;
+        double outwardSpeed = 0.17d; // Expands slightly outside the inner END_ROD dome
+
+        for (int lat = 0; lat <= latitudeRings; lat++) {
+            double phi = (Math.PI * 0.5d * lat) / latitudeRings;
+            double dirY = Math.cos(phi);
+            double horizRadius = Math.sin(phi);
+            int pointsInRing = Math.max(1, (int) Math.round(maxEquatorialPts * horizRadius));
+
+            for (int lon = 0; lon < pointsInRing; lon++) {
+                double theta = (2.0d * Math.PI * lon) / pointsInRing;
+                double dirX = horizRadius * Math.cos(theta);
+                double dirZ = horizRadius * Math.sin(theta);
+
+                serverLevel.sendParticles(
+                        secondaryParticle,
+                        centerX, centerY + 0.1d, centerZ,
+                        0,
+                        dirX, dirY, dirZ,
+                        outwardSpeed
+                );
+            }
+        }
     }
 
     private void releasePendingSummons() {
@@ -463,7 +538,7 @@ public class SLCommanderAttackGoal extends Goal {
 
         // 3. Fill the angled corridor from mouthPos to endPos with custom FLAME particles
         // Choose Soul Flame at <= 25% HP, otherwise regular Flame
-        boolean isSoulPhase = commander.getHealth() <= commander.getMaxHealth() * 0.25f;
+        boolean isSoulPhase = commander.isSoulFirePhase();
         var flameParticle = isSoulPhase ? ModParticles.SOUL_FLAME.get() : ModParticles.FLAME.get();
 
         int steps = Math.max(1, (int) (beamLength * 2.5d));
@@ -492,7 +567,7 @@ public class SLCommanderAttackGoal extends Goal {
                 victim.setSecondsOnFire(4);
                 if (animTick % 5 == 0) {
                     float fireDmg = (float) (4.0f * commander.getCombatConfig().spitFireDamageMultiplier.get() * soulDamageMult);
-                    victim.hurt(commander.damageSources().inFire(), fireDmg);
+                    victim.hurt(ModDamageTypes.customFireDamage(serverLevel, commander), fireDmg);
                 }
             }
         }
@@ -602,6 +677,7 @@ public class SLCommanderAttackGoal extends Goal {
                     LivingEntity.class,
                     commander.getBoundingBox().inflate(blastRadius),
                     e -> e != commander && e.isAlive() && !(e instanceof IShardLizard)
+                            && !(e instanceof Player p && (p.isCreative() || p.isSpectator()))
                             && commander.distanceToSqr(e) <= blastRadiusSqr
             );
 
@@ -616,28 +692,30 @@ public class SLCommanderAttackGoal extends Goal {
     }
 
     private void spawnVengeanceNova(ServerLevel serverLevel, double centerX, double centerY, double centerZ, double radius) {
-        var soulParticle = ModParticles.SOUL_FLAME.get();
+        var novaParticle = commander.isSoulFirePhase()
+                ? ModParticles.SOUL_FLAME.get()
+                : ModParticles.FLAME.get();
 
-        // Part A: Fill the 30-block circular arena floor at the Commander's Y-level with Soul Fire
-        int radialRings = 18;
+        // Part A: Fill the 30-block circular arena floor at the Commander's Y-level
+        int radialRings = 20;
         for (int rStep = 1; rStep <= radialRings; rStep++) {
             double r = (radius * rStep) / radialRings;
-            int circumferencePoints = Math.max(12, (int) Math.round(2.0d * Math.PI * r * 0.85d));
+            int circumferencePoints = Math.max(14, (int) Math.round(2.0d * Math.PI * r * 0.95d));
             for (int i = 0; i < circumferencePoints; i++) {
                 double angle = (2.0d * Math.PI * i) / circumferencePoints;
                 double px = centerX + Math.cos(angle) * r;
                 double pz = centerZ + Math.sin(angle) * r;
                 serverLevel.sendParticles(
-                        soulParticle,
+                        novaParticle,
                         px, centerY + 0.15d, pz,
                         1, 0.15d, 0.05d, 0.15d, 0.01d
                 );
             }
         }
 
-        // Part B: Giant expanding Soul Fire hemisphere dome centered on the Commander
-        int latitudeRings = 22;
-        int maxEquatorialPts = 72;
+        // Part B: Dense, massive expanding hemisphere dome centered on the Commander
+        int latitudeRings = 30;
+        int maxEquatorialPts = 104;
         double domeOutwardSpeed = 0.85d;
 
         for (int lat = 0; lat <= latitudeRings; lat++) {
@@ -652,7 +730,7 @@ public class SLCommanderAttackGoal extends Goal {
                 double dirZ = horizRadius * Math.sin(theta);
 
                 serverLevel.sendParticles(
-                        soulParticle,
+                        novaParticle,
                         centerX, centerY + 0.2d, centerZ,
                         0,
                         dirX, dirY, dirZ,
