@@ -12,7 +12,7 @@ import net.minecraft.world.level.levelgen.feature.configurations.OreConfiguratio
 import net.minecraft.world.level.levelgen.structure.templatesystem.RuleTest;
 import net.minecraft.world.level.levelgen.structure.templatesystem.TagMatchTest;
 import net.weirdninja9.neo_prism.NeoPrism;
-import net.weirdninja9.neo_prism.block.ModBlocks;
+import net.weirdninja9.neo_prism.init.ModBlocks;
 import java.util.List;
 
 public class ModConfiguredFeatures {

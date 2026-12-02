@@ -1,4 +1,4 @@
-package net.weirdninja9.neo_prism.item;
+package net.weirdninja9.neo_prism.init;
 
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.*;
@@ -8,6 +8,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.weirdninja9.neo_prism.NeoPrism;
 import net.weirdninja9.neo_prism.PrismColor;
+import net.weirdninja9.neo_prism.item.*;
 import net.weirdninja9.neo_prism.item.custom.*;
 
 import java.util.ArrayList;
@@ -35,7 +36,7 @@ public class ModItems {
     private static final List<String> NONCOLOR_ITEMS_WIP = List.of(
             "raw_lizard_meat","cooked_lizard_meat","lizard_scale","lizard_scale_helmet",
             "lizard_scale_chestplate","lizard_scale_leggings","lizard_scale_boots","lizard_tail_thwacker",
-            "lizard_teeth","lizard_claw","lizard_tail"
+            "lizard_teeth","lizard_claw","lizard_tail_part"
     );
 
 
@@ -43,8 +44,8 @@ public class ModItems {
     private static final Map<String, Tier> MODDED_TIERS = new HashMap<>();
     private static final Map<String, ModArmorMaterials> ARMOR_MATERIALS = new HashMap<>();
     private static final Map<String, ArmorItem.Type> ARMOR_TYPES = new HashMap<>();
-    protected static final Map<String, RegistryObject<Item>> ARMOR_ITEMS = new HashMap<>();
-    protected static final Map<String, RegistryObject<Item>> MODDED_TIER_MATERIALS = new HashMap<>();
+    public static final Map<String, RegistryObject<Item>> ARMOR_ITEMS = new HashMap<>();
+    public static final Map<String, RegistryObject<Item>> MODDED_TIER_MATERIALS = new HashMap<>();
     private static final Map<String, Integer> MAX_STACK_SIZE = new HashMap<>();
     private static final Map<String, Boolean> MOD_TIERS_ISFR = new HashMap<>();
     private static final Map<String, Float> FLOAT_ATTACK_DAMAGE_MODIFIERS = new HashMap<>();
@@ -183,7 +184,7 @@ public class ModItems {
         MAX_STACK_SIZE.put("lizard_scale", 64);
         MAX_STACK_SIZE.put("lizard_claw", 64);
         MAX_STACK_SIZE.put("lizard_teeth", 64);
-        MAX_STACK_SIZE.put("lizard_tail", 64);
+        MAX_STACK_SIZE.put("lizard_tail_part", 64);
         MAX_STACK_SIZE.put("gem", 64);
         MAX_STACK_SIZE.put("shattered_shard", 64);
         MAX_STACK_SIZE.put("shard", 64);
@@ -301,8 +302,7 @@ public class ModItems {
         ITEM_RARITIES.put("lizard_scale", Rarity.COMMON);
         ITEM_RARITIES.put("lizard_teeth", Rarity.COMMON);
         ITEM_RARITIES.put("lizard_claw", Rarity.COMMON);
-        ITEM_RARITIES.put("lizard_tail", Rarity.COMMON);
-//        ITEM_RARITIES.put("", Rarity.);
+        ITEM_RARITIES.put("lizard_tail_part", Rarity.COMMON);
     }
 
 
@@ -322,7 +322,7 @@ public class ModItems {
                 registerUpgradeTemplates(id);
             }
         }
-        if (id.equals("lizard_tail")) {
+        if (id.equals("lizard_tail_part")) {
             MODDED_TIER_MATERIALS.put(id, obj);
         }
     }
@@ -338,7 +338,7 @@ public class ModItems {
                     registerUpgradeTemplates(id);
                 }
             }
-        if (id.equals("lizard_tail")) {
+        if (id.equals("lizard_tail_part")) {
             MODDED_TIER_MATERIALS.put(id, obj);
         }
     }

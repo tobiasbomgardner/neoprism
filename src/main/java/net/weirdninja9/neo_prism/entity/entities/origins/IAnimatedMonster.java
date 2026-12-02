@@ -249,7 +249,7 @@ public class IAnimatedMonster extends Monster {
         super.tick();
         if (level().isClientSide) setUpAnimationStates();
         if (isDying()) return;
-        if (!level().isClientSide && isAttacking()) advanceAttackAnimation();
+        if (isAttacking()) advanceAttackAnimation();
     }
 
     public boolean advanceAttackAnimation() {
@@ -257,8 +257,16 @@ public class IAnimatedMonster extends Monster {
         ++attackAnimTicks;
         if (attackAnimTicks < getAttackAnimDurationTicks()) return false;
         attackAnimTicks = 0;
-        setIsAttacking(false);
+        if (!level().isClientSide) setIsAttacking(false);
         return true;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (IS_ATTACKING.equals(key) || ATTACK_TYPE.equals(key)) {
+            attackAnimTicks = 0;
+        }
     }
 
     public float getAttackAnimDurationTicks() {

@@ -1,4 +1,4 @@
-package net.weirdninja9.neo_prism.particles.custom;
+package net.weirdninja9.neo_prism.particles;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.*;

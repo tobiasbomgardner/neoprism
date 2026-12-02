@@ -1,4 +1,4 @@
-package net.weirdninja9.neo_prism.sounds;
+package net.weirdninja9.neo_prism.init;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;

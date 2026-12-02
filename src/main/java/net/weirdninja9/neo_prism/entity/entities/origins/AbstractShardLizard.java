@@ -77,6 +77,11 @@ public abstract class AbstractShardLizard extends IAnimatedMonster implements IS
     }
 
     @Override
+    public boolean fireImmune() {
+        return true;
+    }
+
+    @Override
     protected SoundEvent getAmbientSound() {
         return SoundEvents.CAMEL_AMBIENT;
     }

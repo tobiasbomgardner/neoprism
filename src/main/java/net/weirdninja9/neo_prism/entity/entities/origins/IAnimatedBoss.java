@@ -18,7 +18,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.weirdninja9.neo_prism.block.ModBlocks;
+import net.weirdninja9.neo_prism.init.ModBlocks;
 import net.weirdninja9.neo_prism.util.MathUtils;
 
 import java.util.Random;
@@ -105,6 +105,11 @@ public class IAnimatedBoss extends IAnimatedMonster {
     @Override
     public void aiStep() {
         super.aiStep();
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return true;
     }
 
     @Override

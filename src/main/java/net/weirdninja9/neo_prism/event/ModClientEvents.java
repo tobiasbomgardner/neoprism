@@ -8,7 +8,7 @@ import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.weirdninja9.neo_prism.NeoPrism;
-import net.weirdninja9.neo_prism.effects.ModEffects;
+import net.weirdninja9.neo_prism.init.ModEffects;
 
 @Mod.EventBusSubscriber(modid = NeoPrism.MOD_ID, value = Dist.CLIENT)
 public class ModClientEvents {

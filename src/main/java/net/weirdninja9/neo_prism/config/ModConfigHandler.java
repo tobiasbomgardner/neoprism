@@ -313,15 +313,11 @@ public class ModConfigHandler {
                     }
 
                     public static class InActiveRules {
-                        public final ForgeConfigSpec.BooleanValue canRegenWithNoTarget;
-                        public final ForgeConfigSpec.DoubleValue regenWithNoTargetMultiplier;
                         public final ForgeConfigSpec.BooleanValue remainAwake;
                         public final ForgeConfigSpec.DoubleValue wakeUpDistance;
 
                         public InActiveRules(final ForgeConfigSpec.Builder builder) {
                             builder.push("InActiveRules");
-                            canRegenWithNoTarget = ConfigUtils.booleanConfigOption(builder, getTranslationKey("MobSharLizCommIARCanRegen"), "SLCommander Can Regen With No Target", true, "Whether the Commander should regenerate health when it has no target or is inactive.", "Allowed Values: true, false", "Default: false");
-                            regenWithNoTargetMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizCommIARRegenMultiplier"), "SLCommander Regen Multiplier", 1.0d, 0.0d, MAX_DOUBLE, "Takes effect if 'SLCommander Regen With No Target' is set to 'true'. The Commander's regeneration multiplier.", "Allowed Range 0.0 ~ " + MAX_DOUBLE, "Default: 1.0");
                             remainAwake = ConfigUtils.booleanConfigOption(builder, getTranslationKey("MobSharLizCommIARRemainAwake"), "SLCommander Remains Awake", false, "Whether the Commander should remain active once awakened.", "Allowed Values: true, false", "Default: false");
                             wakeUpDistance = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizCommIARWakeRange"), "SLCommander Wakeup Range", 20.0d, 1.0d, MAX_DOUBLE, "How close a eligible target must be to awaken the Commander.", "Allowed Range 0.0 ~ " + MAX_DOUBLE, "Default: 20.0");
                             builder.pop();
@@ -341,7 +337,6 @@ public class ModConfigHandler {
                         public final ForgeConfigSpec.BooleanValue stunRoarDamages;
                         public final ForgeConfigSpec.DoubleValue stunRoarDamageMultiplier;
                         public final ForgeConfigSpec.DoubleValue spitFireDamageMultiplier;
-                        public final ForgeConfigSpec.DoubleValue spitFireRange;
                         public final ForgeConfigSpec.IntValue summonAmount;
                         public final VENGEANCE vengeance;
 
@@ -360,7 +355,6 @@ public class ModConfigHandler {
                             stunRoarDamages = ConfigUtils.booleanConfigOption(builder, getTranslationKey("MobSharLizCommCombStunRoarDealsDamage"), "SLCommander Stun Roar Deals Damage", false, "Whether the Shard Lizard Commander's Stun Roar should deal damage in addition to pushing you away and giving you Paralysis.", "Allowed Values: true, false", "Default: false");
                             stunRoarDamageMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizCommCombStunRoarMultiplier"), "SLCommander Stun Roar Attack Multiplier", 1.0, 0.0, MAX_DOUBLE, "If the previous option is set to 'true' this is used. The Shard Lizard Commander's Stun Roar attack damage multiplier.", "Allowed Range: 1.0 ~ " + MAX_DOUBLE, "Default: 1.0");
                             spitFireDamageMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizCommCombSpitFireMultiplier"), "SLCommander Spit Fire Attack Multiplier", 1.0, 0.0, MAX_DOUBLE, "The Shard Lizard Commander's Spit Fire attack damage multiplier.", "Allowed Range: 1.0 ~ " + MAX_DOUBLE, "Default: 1.0");
-                            spitFireRange = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizCommCombSpitFireRange"), "SLCommander Spit Fire Range", 20.0, 1.0, MAX_DOUBLE, "How far the Commander's Spit Fire attack reaches.", "Allowed Range: 1.0 ~ " + MAX_DOUBLE, "Default: 20.0");
                             summonAmount = ConfigUtils.intConfigOption(builder, getTranslationKey("MobShardLizCommCombSummonAmount"), "SLCommander Summon Amount", 4, 1, MAX_INT, "How many Shard Lizards to the Commander can spawn when using the Summon attack.", "Allowed Range: 1 ~ " + MAX_INT, "Default: 4");
                             vengeance = new VENGEANCE(builder);
                             builder.pop();
@@ -370,20 +364,12 @@ public class ModConfigHandler {
                             public final ForgeConfigSpec.BooleanValue isLocked;
                             public final ForgeConfigSpec.BooleanValue announceMeterStatus;
                             public final ForgeConfigSpec.IntValue vengeanceFireMark;
-                            public final ForgeConfigSpec.DoubleValue damageMultiplier;
-                            public final ForgeConfigSpec.BooleanValue shouldGainFullHP;
-                            public final ForgeConfigSpec.BooleanValue shouldGainHPWithEachLandedStrike;
-                            public final ForgeConfigSpec.IntValue eachLandedStrikeHPGain;
 
                             public VENGEANCE(final ForgeConfigSpec.Builder builder) {
                                 builder.push("VENGEANCE");
                                 isLocked = ConfigUtils.booleanConfigOption(builder, getTranslationKey("MobSharLizCommCombVENGHPLocked"), "SLCommander VENGEANCE Locked Behind 50% HP", false, "Whether VENGEANCE should be locked behind 50% hp.", "Allowed Values: true, false", "Default: false");
                                 announceMeterStatus = ConfigUtils.booleanConfigOption(builder, getTranslationKey("MobSharLizCommCombVENGShouldAnnounceMeterValue"), "SLCommander Announce VENGEANCE METER Value", false, "Whether to announce the Commander's VENGEANCE METER status.", "Allowed Values: true, false", "Default: false");
-                                vengeanceFireMark = ConfigUtils.intConfigOption(builder, getTranslationKey("MobSharLizCommCombVENGFireValue"), "SLCommander VENGEANCE Fire Value", 7, 1, 100, "The VENGEANCE METER value to use VENGEANCE at. The VENGEANCE METER goes up 1 everytime the Commander takes damage, or 2 when that damage is ranged. Is goes down by 1 everytime the Commander successfully lands a hit.", "Allowed Range: 0 ~ " + MAX_INT, "Default: 7");
-                                damageMultiplier = ConfigUtils.doubleConfigOption(builder, getTranslationKey("MobSharLizCommCombVENGDamageMultiplier"), "SLCommander VENGEANCE Attack Multiplier", 1.0, 0.0, MAX_DOUBLE, "VENGEANCE's attack damage multiplier.", "Allowed Range: 0 ~ " + MAX_DOUBLE, "Default: 1.0");
-                                shouldGainFullHP = ConfigUtils.booleanConfigOption(builder, getTranslationKey("MobSharLizCommCombVENGGainFullHP"), "SLCommander Gain Full HP After VENGEANCE", false, "Whether the Commander should gain full health after killing it's target with VENGEANCE.", "Allowed Values: true, false", "Default: false");
-                                shouldGainHPWithEachLandedStrike = ConfigUtils.booleanConfigOption(builder, getTranslationKey("MobSharLizCommCombVENGGainHPWithDealtDamage"), "SLCommander Gain HP With VENGEANCE Strikes", true, "Whether the Commander should gain health with every VENGEANCE damage dealt.", "Allowed Values: true, false", "Default: true");
-                                eachLandedStrikeHPGain = ConfigUtils.intConfigOption(builder, getTranslationKey("MobSharLizCommCombVENGLandedStrikeRegen"), "SLCommander VENGEANCE Landed Strike Regen Amount", 3, 0, MAX_INT, "How much health the Commander gets from every landed VENGEANCE strike.", "Allowed Range: 0 ~ " + MAX_INT, "Default: 3");
+                                vengeanceFireMark = ConfigUtils.intConfigOption(builder, getTranslationKey("MobSharLizCommCombVENGFireValue"), "SLCommander VENGEANCE Fire Value", 10, 1, 100, "The VENGEANCE METER value to use VENGEANCE at. The VENGEANCE METER goes up 1 everytime the Commander takes damage, or 2 when that damage is ranged. Is goes down by 1 everytime the Commander successfully lands a hit.", "Allowed Range: 0 ~ " + MAX_INT, "Default: 10");
                                 builder.pop();
                             }
                         }
@@ -392,27 +378,25 @@ public class ModConfigHandler {
             }
         }
         public static class Other {
-            public final General general;
+//            public final General general;
             public final Bosses bosses;
 
             public Other(final ForgeConfigSpec.Builder builder) {
                 builder.push("Others");
-                general = new General(builder);
+//                general = new General(builder);
                 bosses = new Bosses(builder);
                 builder.pop();
             }
 
-            public static class General {
-                public final ForgeConfigSpec.BooleanValue dropBlocksByMob;
-                public final ForgeConfigSpec.BooleanValue showItemCooldownInTooltip;
-
-                public General(final ForgeConfigSpec.Builder builder) {
-                    builder.push("World");
-                    dropBlocksByMob = ConfigUtils.booleanConfigOption(builder, getTranslationKey("OthWorDropBlocksByMobGriefing"), "Block Drops Modded By Mob Griefing", false, "Whether blocks should drop items when broken by mobs (to reduce lag).", "Allowed Values: true, false", "Default: false");
-                    showItemCooldownInTooltip = ConfigUtils.booleanConfigOption(builder, getTranslationKey("OthWorShowTooltipItemCooldown"), "Show Item Cooldowns In Tooltip", true, "Weather to show item cooldown times in the tooltip.", "Allowed Values: true, false", "Default: true");
-                    builder.pop();
-                }
-            }
+//            public static class General {
+//                public final ForgeConfigSpec.BooleanValue dropBlocksByMob;
+//
+//                public General(final ForgeConfigSpec.Builder builder) {
+//                    builder.push("World");
+//                    dropBlocksByMob = ConfigUtils.booleanConfigOption(builder, getTranslationKey("OthWorDropBlocksByMobGriefing"), "Block Drops Modded By Mob Griefing", false, "Whether blocks should drop items when broken by mobs (to reduce lag).", "Allowed Values: true, false", "Default: false");
+//                    builder.pop();
+//                }
+//            }
             public static class Bosses {
 //                public final ForgeConfigSpec.BooleanValue displayBossHealthBars;
 //                public final ForgeConfigSpec.DoubleValue maxBossBarRenderDistance;

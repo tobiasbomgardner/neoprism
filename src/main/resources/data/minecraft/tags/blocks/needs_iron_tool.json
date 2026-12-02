@@ -1,4 +1,5 @@
 {
+  "replace": false,
   "values": [
     "neo_prism:red_shattered_shard_ore",
     "neo_prism:red_shattered_shard_deepslate_ore",

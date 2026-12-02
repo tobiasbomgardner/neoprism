@@ -23,9 +23,9 @@ import net.minecraftforge.event.village.WandererTradesEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.weirdninja9.neo_prism.NeoPrism;
-import net.weirdninja9.neo_prism.block.ModBlocks;
-import net.weirdninja9.neo_prism.effects.ModEffects;
-import net.weirdninja9.neo_prism.item.ModItems;
+import net.weirdninja9.neo_prism.init.ModBlocks;
+import net.weirdninja9.neo_prism.init.ModEffects;
+import net.weirdninja9.neo_prism.init.ModItems;
 
 import java.util.List;
 
@@ -437,15 +437,15 @@ public class ModEvents {
 //                    new ItemStack(Items.EMERALD, 1),
 //                    new ItemStack(ModItems.ALL.get("ITEM/BLOCK_NAME").get(), 5),
 //                    20, 1, 0.02f));
-        }
+        }//nothing
         if (event.getType() == VillagerProfession.CARTOGRAPHER) {
             Int2ObjectMap<List<VillagerTrades.ItemListing>> trades = event.getTrades();
 
-            trades.get(1).add((pTrader, pRandom) -> new MerchantOffer(
-                    new ItemStack(Items.EMERALD, 1),
-                    new ItemStack(ModItems.ALL.get("ITEM/BLOCK_NAME").get(), 5),
-                    20, 1, 0.02f));
-        }
+//            trades.get(1).add((pTrader, pRandom) -> new MerchantOffer(
+//                    new ItemStack(Items.EMERALD, 1),
+//                    new ItemStack(ModItems.ALL.get("ITEM/BLOCK_NAME").get(), 5),
+//                    20, 1, 0.02f));
+        }//nothing
         if (event.getType() == VillagerProfession.CLERIC) {
             Int2ObjectMap<List<VillagerTrades.ItemListing>> trades = event.getTrades();
 
@@ -453,7 +453,7 @@ public class ModEvents {
 //                    new ItemStack(Items.EMERALD, 1),
 //                    new ItemStack(ModItems.ALL.get("ITEM/BLOCK_NAME").get(), 5),
 //                    20, 1, 0.02f));
-        }
+        }//nothing
         if (event.getType() == VillagerProfession.FISHERMAN) {
             Int2ObjectMap<List<VillagerTrades.ItemListing>> trades = event.getTrades();
 
@@ -461,7 +461,7 @@ public class ModEvents {
 //                    new ItemStack(Items.EMERALD, 1),
 //                    new ItemStack(ModItems.ALL.get("ITEM/BLOCK_NAME").get(), 5),
 //                    20, 1, 0.02f));
-        }
+        }//nothing
         if (event.getType() == VillagerProfession.FLETCHER) {
             Int2ObjectMap<List<VillagerTrades.ItemListing>> trades = event.getTrades();
 
@@ -469,7 +469,7 @@ public class ModEvents {
 //                    new ItemStack(Items.EMERALD, 1),
 //                    new ItemStack(ModItems.ALL.get("ITEM/BLOCK_NAME").get(), 5),
 //                    20, 1, 0.02f));
-        }
+        }//nothing
         if (event.getType() == VillagerProfession.LEATHERWORKER) {
             Int2ObjectMap<List<VillagerTrades.ItemListing>> trades = event.getTrades();
 
@@ -477,7 +477,7 @@ public class ModEvents {
 //                    new ItemStack(Items.EMERALD, 1),
 //                    new ItemStack(ModItems.ALL.get("ITEM/BLOCK_NAME").get(), 5),
 //                    20, 1, 0.02f));
-        }
+        }//nothing
         if (event.getType() == VillagerProfession.LIBRARIAN) {
             Int2ObjectMap<List<VillagerTrades.ItemListing>> trades = event.getTrades();
 
@@ -485,7 +485,7 @@ public class ModEvents {
 //                    new ItemStack(Items.EMERALD, 1),
 //                    new ItemStack(ModItems.ALL.get("ITEM/BLOCK_NAME").get(), 5),
 //                    20, 1, 0.02f));
-        }
+        }//nothing
         if (event.getType() == VillagerProfession.MASON) {
             Int2ObjectMap<List<VillagerTrades.ItemListing>> trades = event.getTrades();
 
@@ -533,7 +533,7 @@ public class ModEvents {
 //                    new ItemStack(Items.EMERALD, 1),
 //                    new ItemStack(ModItems.ALL.get("ITEM/BLOCK_NAME").get(), 5),
 //                    20, 1, 0.02f));
-        }
+        }//nothing
         if (event.getType() == VillagerProfession.TOOLSMITH) {
             Int2ObjectMap<List<VillagerTrades.ItemListing>> trades = event.getTrades();
 
@@ -725,8 +725,8 @@ public class ModEvents {
                     new ItemStack(ModItems.ALL.get("white_sword").get(), 1),
                     5, 10, 0.05f));
         }
-        if (event.getType() == VillagerProfession.NITWIT) {}
-        if (event.getType() == VillagerProfession.NONE) {}
+        if (event.getType() == VillagerProfession.NITWIT) {}//nothing
+        if (event.getType() == VillagerProfession.NONE) {}//nothing
     }
 
     @SubscribeEvent

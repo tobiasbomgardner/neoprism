@@ -12,17 +12,16 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.AnimationState;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
-import net.weirdninja9.neo_prism.block.ModBlocks;
+import net.weirdninja9.neo_prism.init.ModBlocks;
+
+import javax.annotation.Nullable;
 
 public abstract class IAnimatedMiniBoss extends IAnimatedMob {
     public static final int INACTIVE_TICKS = 260;
@@ -35,7 +34,7 @@ public abstract class IAnimatedMiniBoss extends IAnimatedMob {
     public int reducedDamageTicks = REDUCED_DAMAGE_TICKS;
     public int hurtCount = 0;
     private boolean sentReturnWarning = false;
-    private BlockPos homePos;
+    public BlockPos homePos;
 
     public static final int INACTIVE = 0;
     public static final int ACTIVATING = 1;
@@ -52,6 +51,11 @@ public abstract class IAnimatedMiniBoss extends IAnimatedMob {
 
     /** Override in each Miniboss (or pull form config) for the wake-up radius **/
     public abstract double getActivationRange();
+
+    @Override
+    public boolean fireImmune() {
+        return true;
+    }
 
     public IAnimatedMiniBoss(EntityType<? extends Monster> entityType, Level level) {
         super(entityType, level);
@@ -76,6 +80,10 @@ public abstract class IAnimatedMiniBoss extends IAnimatedMob {
 
     public boolean isDormant() {
         return getBossState() != ACTIVE;
+    }
+
+    public boolean isActive() {
+        return getBossState() == ACTIVE;
     }
 
     public BlockPos getHomePos() {
@@ -112,17 +120,17 @@ public abstract class IAnimatedMiniBoss extends IAnimatedMob {
         setBossState(tag.getInt("state"));
     }
 
-    @Override
-    public SpawnGroupData finalizeSpawn(ServerLevelAccessor levelAccessor, DifficultyInstance difficulty, MobSpawnType type, SpawnGroupData spawnData, CompoundTag tag) {
-        SpawnGroupData data =  super.finalizeSpawn(levelAccessor, difficulty, type, spawnData, tag);
-        return data;
+    public int getActivateAnimTicks() {
+        return activateAnimTicks;
     }
 
     @Override
     public void tick() {
         if (isDormant()) {
             getNavigation().stop();
-            setTarget(null);
+            if (isUnactivated()) {
+                setTarget(null);
+            }
             setDeltaMovement(0.0d, getDeltaMovement().y, 0.0d);
             yBodyRot = yHeadRot = getYRot();
 
@@ -137,18 +145,19 @@ public abstract class IAnimatedMiniBoss extends IAnimatedMob {
                         activateAnimTicks = 0;
                         setTarget(trigger);
                     }
-                } else if (isActivating()) {
-                    activateAnimTicks++;
-                    if (activateAnimTicks >= getActivateAnimDurationTicks()) {
-                        setBossState(ACTIVE);
-                    }
+                }
+            }
+
+            if (isActivating()) {
+                activateAnimTicks++;
+                if (!level().isClientSide && activateAnimTicks >= getActivateAnimDurationTicks()) {
+                    setBossState(ACTIVE);
                 }
             }
 
             super.tick();
             return;
         }
-
         if (targetIsNotNull()) inActiveTicks = INACTIVE_TICKS;
         if (inActiveTicks > 0) inActiveTicks--;
         if (reducedDamageTicks > 0) reducedDamageTicks--;
@@ -229,9 +238,7 @@ public abstract class IAnimatedMiniBoss extends IAnimatedMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (isDormant() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
-            return false;
-        }
+        if (isDormant() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
 
         if (isTargetCheesing(-4, 4)) return false;
 
@@ -252,6 +259,15 @@ public abstract class IAnimatedMiniBoss extends IAnimatedMob {
             }
         }
         return hurt;
+    }
+
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        if (target != null && isUnactivated() && !level().isClientSide) {
+            setBossState(ACTIVATING);
+            activateAnimTicks = 0;
+        }
+        super.setTarget(target);
     }
 
     private void breakCheeseBlocks() {

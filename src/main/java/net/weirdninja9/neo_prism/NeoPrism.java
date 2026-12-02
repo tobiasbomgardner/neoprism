@@ -2,6 +2,7 @@ package net.weirdninja9.neo_prism;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -16,19 +17,11 @@ import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.weirdninja9.neo_prism.config.ModConfigHandler;
-import net.weirdninja9.neo_prism.effects.ModEffects;
-import net.weirdninja9.neo_prism.entity.ModEntities;
-import net.weirdninja9.neo_prism.entity.client.renders.EmptyRenderer;
+import net.weirdninja9.neo_prism.init.*;
 import net.weirdninja9.neo_prism.entity.client.renders.effect_renders.FallingBlockRenderer;
 import net.weirdninja9.neo_prism.entity.client.renders.mobs.*;
-import net.weirdninja9.neo_prism.entity.client.renders.mobs.miniboss.ShardLizardCommanderRenderer;
-import net.weirdninja9.neo_prism.item.ModItems;
-import net.weirdninja9.neo_prism.block.ModBlocks;
-import net.weirdninja9.neo_prism.item.ModSpawnEggs;
-import net.weirdninja9.neo_prism.particles.ModParticles;
-import net.weirdninja9.neo_prism.particles.custom.Flame;
-import net.weirdninja9.neo_prism.sounds.ModSounds;
-import net.weirdninja9.neo_prism.worldgen.structures.processors.ModProcessors;
+import net.weirdninja9.neo_prism.entity.client.renders.miniboss.ShardLizardCommanderRenderer;
+import net.weirdninja9.neo_prism.particles.Flame;
 import org.slf4j.Logger;
 
 @Mod(NeoPrism.MOD_ID)
@@ -88,7 +81,7 @@ public class NeoPrism {
             EntityRenderers.register(ModEntities.SHARD_LIZARD_SPIKE_THROWER.get(), ShardLizardSpikeThrowerRenderer::new);
             EntityRenderers.register(ModEntities.SHARD_LIZARD_TAIL_SPIKE.get(), ShardLizardTailSpikeRenderer::new);
             EntityRenderers.register(ModEntities.SHARD_LIZARD_COMMANDER.get(), ShardLizardCommanderRenderer::new);
-            EntityRenderers.register(ModEntities.CAMERA_SHAKE_ENTITY.get(), EmptyRenderer::new);
+            EntityRenderers.register(ModEntities.CAMERA_SHAKE_ENTITY.get(), NoopRenderer::new);
             EntityRenderers.register(ModEntities.FALLING_BLOCK_ENTITY.get(), FallingBlockRenderer::new);
         }
 

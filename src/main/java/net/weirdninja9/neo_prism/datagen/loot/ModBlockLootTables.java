@@ -11,7 +11,7 @@ import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
 import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.providers.number.UniformGenerator;
 import net.minecraftforge.registries.RegistryObject;
-import net.weirdninja9.neo_prism.block.ModBlocks;
+import net.weirdninja9.neo_prism.init.ModBlocks;
 
 import java.util.Set;
 

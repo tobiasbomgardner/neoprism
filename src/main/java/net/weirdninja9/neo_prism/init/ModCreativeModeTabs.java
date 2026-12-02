@@ -1,4 +1,4 @@
-package net.weirdninja9.neo_prism;
+package net.weirdninja9.neo_prism.init;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -7,9 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
-import net.weirdninja9.neo_prism.block.ModBlocks;
-import net.weirdninja9.neo_prism.item.ModItems;
-import net.weirdninja9.neo_prism.item.ModSpawnEggs;
+import net.weirdninja9.neo_prism.NeoPrism;
 
 public class ModCreativeModeTabs {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =

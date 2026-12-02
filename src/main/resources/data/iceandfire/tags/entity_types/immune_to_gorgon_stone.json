@@ -1,10 +1,4 @@
 {
-  "values": [
-    "neo_prism:shard_lizard_scout",
-    "neo_prism:shard_lizard_charger",
-    "neo_prism:shard_lizard_slasher",
-    "neo_prism:shard_lizard_thrasher",
-    "neo_prism:shard_lizard_spike_thrower",
-    "neo_prism:shard_lizard_commander"
-  ]
+  "replace": false,
+  "values": []
 }

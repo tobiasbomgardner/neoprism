@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.network.NetworkHooks;
-import net.weirdninja9.neo_prism.entity.ModEntities;
+import net.weirdninja9.neo_prism.init.ModEntities;
 import org.joml.Quaternionf;
 
 public class FallingBlockEntity extends Entity {

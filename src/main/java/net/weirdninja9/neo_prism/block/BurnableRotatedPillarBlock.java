@@ -1,4 +1,4 @@
-package net.weirdninja9.neo_prism.block.custom;
+package net.weirdninja9.neo_prism.block;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;

@@ -16,9 +16,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.weirdninja9.neo_prism.config.ModConfigHandler;
-import net.weirdninja9.neo_prism.effects.ModEffects;
-import net.weirdninja9.neo_prism.entity.ModEntities;
-import net.weirdninja9.neo_prism.item.ModItems;
+import net.weirdninja9.neo_prism.init.ModEffects;
+import net.weirdninja9.neo_prism.init.ModEntities;
+import net.weirdninja9.neo_prism.init.ModItems;
 
 public class ShardLizardTailSpike extends AbstractArrow {
     private static final EntityDataAccessor<Integer> VARIANT =

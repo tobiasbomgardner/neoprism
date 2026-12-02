@@ -1,4 +1,4 @@
-package net.weirdninja9.neo_prism.block;
+package net.weirdninja9.neo_prism.init;
 
 import net.minecraft.util.valueproviders.UniformInt;
 import net.minecraft.world.item.BlockItem;
@@ -13,9 +13,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.weirdninja9.neo_prism.NeoPrism;
 import net.weirdninja9.neo_prism.PrismColor;
-import net.weirdninja9.neo_prism.block.custom.BurnableRotatedPillarBlock;
-import net.weirdninja9.neo_prism.block.custom.DungeonBlock;
-import net.weirdninja9.neo_prism.item.ModItems;
+import net.weirdninja9.neo_prism.block.BurnableRotatedPillarBlock;
+import net.weirdninja9.neo_prism.block.DungeonBlock;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

@@ -1,4 +1,4 @@
-package net.weirdninja9.neo_prism.worldgen.structures.processors;
+package net.weirdninja9.neo_prism.init;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
@@ -6,6 +6,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.RegistryObject;
 import net.weirdninja9.neo_prism.NeoPrism;
+import net.weirdninja9.neo_prism.worldgen.structures.processors.NoWaterInStructureProcessor;
 
 public class ModProcessors {
     public static final DeferredRegister<StructureProcessorType<?>> STRUCTURE_PROCESSOR ;

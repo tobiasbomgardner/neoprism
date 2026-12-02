@@ -1,401 +1,657 @@
 package net.weirdninja9.neo_prism.entity.ai.shard_lizards.goals.miniboss;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.weirdninja9.neo_prism.entity.entities.origins.IAnimatedMonster;
+import net.weirdninja9.neo_prism.entity.entities.mobs.miniboss.ShardLizardCommander;
+import net.weirdninja9.neo_prism.entity.effects.CameraShakeEntity;
+import net.weirdninja9.neo_prism.entity.entities.origins.IShardLizard;
+import net.weirdninja9.neo_prism.init.ModDamageTypes;
+import net.weirdninja9.neo_prism.init.ModEffects;
+import net.weirdninja9.neo_prism.init.ModEntities;
+import net.weirdninja9.neo_prism.init.ModParticles;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
 
 public class SLCommanderAttackGoal extends Goal {
+    private final ShardLizardCommander commander;
+    private final double speedModifier;
+
+    private int attackCooldownTicks = 0;
+    private int hitIndex = 0;
+
+    // STUN_ROAR tracking
+    private boolean roarTriggered = false;
+    private final List<LivingEntity> roarVictims = new ArrayList<>();
+
+    // SUMMON tracking
+    private int summonsRemaining = 0;
+    private int totalSummonIndex = 0;
+    private int summonDelayTicks = 0;
+    private final List<IAnimatedMonster> pendingSummons = new ArrayList<>();
+
+    // SPIT_FIRE tracking
+    private float lockedYaw = 0.0f;
+    private float lockedPitch = 0.0f;
+    private boolean facingLocked = false;
+    private static final float MAX_SPIT_TURN_DEG = 2.5f; // Was 1.75f (35°/sec) -> now 50°/sec
+
+    // SPIT_FIRE mouth tuning offsets
+    private static final double MOUTH_EXTRA_FORWARD = 1.1d; // Blocks past the front edge of the hitbox
+    private static final double MOUTH_Y_FROM_EYES   = -1.5d; // Blocks below the red F3+B eye-height line
+
+    // VENGEANCE tracking
+    private boolean queuedVengeance = false;
+    private double liftStartY = 0.0d;
+    private boolean liftStarted = false;
+    private boolean wentInvisible = false;
+    private boolean teleported = false;
+    private LivingEntity vengeanceTarget = null;
+
+    // Special attacks cooldowns
+    private int stunRoarCooldownTicks = 0;
+    private int summonCooldownTicks = 0;
+
+    /**
+     * 8-spot summon grid around M:
+     * <p>8 3 7
+     * <p>4 M 2
+     * <p>5 1 6
+     **/
+    private static final int[][] SUMMON_OFFSETS = {
+            {0, 2}, // 1 (South / Front)
+            {2, 0}, // 2 (East / Right)
+            {0, -2}, // 3 (North / Back)
+            {-2, 0}, // 4 (West / Left)
+            {-2, 2}, // 5 (South-West)
+            {2, 2}, // 6 (South-East)
+            {2, -2}, // 7 (North-East)
+            {-2, -2}  // 8 (North-West)
+    };
+
+    public SLCommanderAttackGoal(ShardLizardCommander commander, double speedModifier) {
+        this.commander = commander;
+        this.speedModifier = speedModifier;
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    @Override
+    public boolean canUse() {
+        if (commander.isDormant() || commander.isDying()) return false;
+        return commander.isTargetAlive();
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        if (commander.isDormant() || commander.isDying()) return false;
+        // Never cancel STUN_ROAR, SUMMON, SPIT_FIRE, or VENGEANCE if target leaves range
+        if (commander.isAttacking() && isUninterruptibleOrRangedSpecial(commander.getAttackType())) return true;
+        return commander.isTargetAlive();
+    }
+
+    @Override
+    public void stop() {
+        releasePendingSummons();
+        commander.setInvisible(false);
+        commander.setNoGravity(false);
+        commander.setSummonAnimPaused(false);
+        if (commander.isDying() || !isUninterruptibleOrRangedSpecial(commander.getAttackType())) {
+            commander.setIsAttacking(false);
+        }
+        commander.getNavigation().stop();
+    }
+
+    @Override
+    public void tick() {
+        if (attackCooldownTicks > 0) attackCooldownTicks--;
+        if (stunRoarCooldownTicks > 0) stunRoarCooldownTicks--;
+        if (summonCooldownTicks > 0) summonCooldownTicks--;
+
+        // Safety net: if SUMMON animation finished during entity tick(), release summons immediately!
+        if (!pendingSummons.isEmpty() && (!commander.isAttacking() || commander.getAttackType() != ShardLizardCommander.SUMMON)) {
+            releasePendingSummons();
+        }
+
+        // Check Vengeance threshold
+        int vengeanceThreshold = commander.getVengeanceConfig().vengeanceFireMark.get();
+        if (commander.getVengeanceMeterValue() >= vengeanceThreshold
+                && (!commander.isAttacking() || commander.getAttackType() != ShardLizardCommander.VENGEANCE)) {
+            if (!commander.isAttacking()) {
+                beginAttack(ShardLizardCommander.VENGEANCE);
+                return;
+            } else if (!isExemptFromVengeanceInterrupt(commander.getAttackType())) {
+                beginAttack(ShardLizardCommander.VENGEANCE);
+                return;
+            } else {
+                queuedVengeance = true;
+            }
+        }
+
+        LivingEntity target = commander.getTarget();
+
+        if (commander.isAttacking()) {
+            tickActiveAttack(target);
+            return;
+        }
+
+        if (queuedVengeance) {
+            queuedVengeance = false;
+            beginAttack(ShardLizardCommander.VENGEANCE);
+            return;
+        }
+
+        if (target == null || !target.isAlive()) return;
+
+        commander.getLookControl().setLookAt(target, 30.0f, 30.0f);
+        double distSqr = commander.distanceToSqr(target);
+
+        if (attackCooldownTicks <= 0) {
+            double spitRange = 20.0d;
+            double spitRangeSqr = spitRange * spitRange;
+
+            if (distSqr <= getMeleeReachSqr(target)) {
+                commander.getNavigation().stop();
+                commander.startAttackAnimation();
+                onAttackStarted(commander.getAttackType());
+            } else if (distSqr <= spitRangeSqr && commander.getRandom().nextFloat() < 0.03f) {
+                // Target is outside melee reach but inside Spit Fire range -> 3% chance per tick to launch SPIT_FIRE!
+                beginAttack(ShardLizardCommander.SPIT_FIRE);
+            } else if (distSqr <= 400.0d && commander.getRandom().nextFloat() < 0.02f) {
+                boolean canRoar = commander.canUseStunRoar() && distSqr <= 256.0d;
+                boolean canSummon = commander.canUseSummon();
+
+                if (canRoar && canSummon) {
+                    beginAttack(commander.getRandom().nextBoolean() ? ShardLizardCommander.STUN_ROAR : ShardLizardCommander.SUMMON);
+                } else if (canRoar) {
+                    beginAttack(ShardLizardCommander.STUN_ROAR);
+                } else if (canSummon) {
+                    beginAttack(ShardLizardCommander.SUMMON);
+                }
+            } else {
+                commander.getNavigation().moveTo(target, speedModifier);
+            }
+        } else {
+            commander.getNavigation().moveTo(target, speedModifier);
+        }
+    }
+
+    private void beginAttack(int attackType) {
+        commander.startAttack(attackType);
+        onAttackStarted(attackType);
+    }
+
+    private void onAttackStarted(int attackType) {
+        if (attackType == ShardLizardCommander.VENGEANCE) {
+            queuedVengeance = false;
+        }
+        if (attackType == ShardLizardCommander.SPIT_FIRE) {
+            BlockPos home = commander.getHomePos();
+            if (home != null && !commander.level().isClientSide) {
+                commander.getNavigation().stop();
+                commander.teleportTo(home.getX() + 0.5d, home.getY(), home.getZ() + 0.5d);
+                facingLocked = false; // Re-aim toward the target from the new home position
+            }
+        }
+        hitIndex = 0;
+        roarTriggered = false;
+        roarVictims.clear();
+        facingLocked = false;
+        liftStarted = false;
+        wentInvisible = false;
+        teleported = false;
+        vengeanceTarget = null;
+        commander.setSummonAnimPaused(false);
+        commander.triggerAbilityCooldown(attackType);
+
+        if (attackType == ShardLizardCommander.SUMMON) {
+            summonsRemaining = Mth.clamp(commander.getCombatConfig().summonAmount.get(), 1, 1000);
+            totalSummonIndex = 0;
+            summonDelayTicks = 0;
+            pendingSummons.clear();
+        }
+    }
+
+    private void tickActiveAttack(LivingEntity target) {
+        if (!pendingSummons.isEmpty() && (!commander.isAttacking() || commander.getAttackType() != ShardLizardCommander.SUMMON)) {
+            releasePendingSummons();
+        }
+
+        int type = commander.getAttackType();
+        int animTick = commander.getAttackAnimTicks();
+
+        // Keep stationary during STUN_ROAR, SUMMON, VENGEANCE, and SPIT_FIRE
+        if (isStationaryAttack(type)) commander.getNavigation().stop();
+
+        switch (type) {
+            case ShardLizardCommander.STUN_ROAR -> tickStunRoar(animTick);
+            case ShardLizardCommander.SUMMON -> tickSummon(animTick);
+            case ShardLizardCommander.SPIT_FIRE -> tickSpitFire(target, animTick);
+            case ShardLizardCommander.VENGEANCE -> tickVengeance(animTick);
+            default -> tickMeleeCombo(target, type, animTick);
+        }
+
+        // When IAnimatedMonster.advanceAttackAnimation() finishes the attack on the next tick:
+        if (animTick + 1 >= commander.getAttackAnimDurationTicks()) {
+            if (type == ShardLizardCommander.SUMMON) {
+                releasePendingSummons();
+            }
+            attackCooldownTicks = 20;
+        }
+    }
+
+    /**
+     * ========================================================================
+     * 1. STRICTLY MELEE ATTACKS (9 attacks)
+     * ========================================================================
+     **/
+    private void tickMeleeCombo(LivingEntity target, int type, int animTick) {
+        if (target == null || !target.isAlive()) return;
+
+        commander.getLookControl().setLookAt(target, 30.0f, 30.0f);
+        if (commander.distanceToSqr(target) > getMeleeReachSqr(target)) {
+            commander.getNavigation().moveTo(target, speedModifier * 0.85d);
+        } else {
+            commander.getNavigation().stop();
+        }
+
+        float[] hitTicks = commander.getAttackDamageTick();
+        float[] damages = commander.getCurrentAttackDamage();
+
+        if (hitIndex < hitTicks.length && animTick >= hitTicks[hitIndex]) {
+            if (commander.distanceToSqr(target) <= getMeleeReachSqr(target) + 0.5d) {
+                float dmg = hitIndex < damages.length ? damages[hitIndex] : damages[damages.length - 1];
+                if (target.hurt(commander.damageSources().mobAttack(commander), dmg)) {
+                    commander.reduceVengeanceMeter(1);
+                    if (type == ShardLizardCommander.STUN_SLAM) {
+                        target.addEffect(new MobEffectInstance(ModEffects.PARALYSIS.get(), 60, 0));
+                    }
+                }
+            }
+            hitIndex++;
+        }
+    }
+
+    /**
+     * ========================================================================
+     * 2. STUN_ROAR (Tick 16: ~20 block knockback + Paralysis)
+     * ========================================================================
+     **/
+    private void tickStunRoar(int animTick) {
+        if (!roarTriggered && animTick >= 16) {
+            roarTriggered = true;
+            roarVictims.clear();
+            double radius = 20.0d;
+            List<LivingEntity> nearby = commander.level().getEntitiesOfClass(
+                    LivingEntity.class,
+                    commander.getBoundingBox().inflate(radius),
+                    e -> e != commander && e.isAlive() && !(e instanceof IShardLizard) && commander.distanceToSqr(e) <= radius * radius
+            );
+
+            for (LivingEntity victim : nearby) {
+                Vec3 pushDir = victim.position().subtract(commander.position());
+                double horizLen = Math.hypot(pushDir.x, pushDir.z);
+                double nx = horizLen > 0.001d ? pushDir.x / horizLen : 0.0d;
+                double nz = horizLen > 0.001d ? pushDir.z / horizLen : 1.0d;
+
+                victim.setDeltaMovement(nx * 1.65d, 0.45d, nz * 1.65d);
+                if (commander.getCombatConfig().stunRoarDamages.get()) {
+                    float roarDmg = (float) (6.0f * commander.getCombatConfig().stunRoarDamageMultiplier.get());
+                    victim.hurt(commander.damageSources().mobAttack(commander), roarDmg);
+                }
+                victim.hurtMarked = true;
+                roarVictims.add(victim);
+            }
+        }
+
+        // Wait 14 ticks (tick 30) for knockback flight to complete before applying Paralysis
+        if (roarTriggered && !roarVictims.isEmpty() && animTick >= 30) {
+            for (LivingEntity victim : roarVictims) {
+                if (victim != null && victim.isAlive()) {
+                    victim.addEffect(new MobEffectInstance(ModEffects.PARALYSIS.get(), 80, 0));
+                }
+            }
+            roarVictims.clear();
+        }
+    }
+
+    /**
+     * =======================================================================
+     * 3. SUMMON (pause at 29.2, 0.5s stagger, 8-spot loop, release at 58.4)
+     * =======================================================================
+     **/
+    private void tickSummon(int animTick) {
+        if (!(commander.level() instanceof ServerLevel serverLevel)) return;
+
+        if (animTick >= 29 && summonsRemaining > 0) {
+            // Freeze animation at tick 29.2 until all summons finish spawning
+            commander.setSummonAnimPaused(true);
+            commander.setAttackAnimTicks(29);
+
+            if (summonDelayTicks > 0) {
+                summonDelayTicks--;
+                return;
+            }
+
+            spawnSingleSummon(serverLevel, totalSummonIndex);
+            totalSummonIndex++;
+            summonsRemaining--;
+            summonDelayTicks = 10; // Half-second (10 ticks) pause between each summon
+
+            if (summonsRemaining <= 0) {
+                commander.setSummonAnimPaused(false);
+            }
+        }
+    }
+
+    private void spawnSingleSummon(ServerLevel serverLevel, int index) {
+        EntityType<? extends IAnimatedMonster> chosenType = rollRandomShardLizard();
+        IAnimatedMonster summon = chosenType.create(serverLevel);
+        if (summon == null) return;
+
+        int[] offset = SUMMON_OFFSETS[index % SUMMON_OFFSETS.length];
+        BlockPos spawnPos = commander.blockPosition().offset(offset[0], 0, offset[1]);
+
+        double spawnX = spawnPos.getX() + 0.5d;
+        double spawnY = spawnPos.getY();
+        double spawnZ = spawnPos.getZ() + 0.5d;
+
+        summon.moveTo(spawnX, spawnY, spawnZ, commander.getYRot(), 0.0f);
+        summon.finalizeSpawn(serverLevel, serverLevel.getCurrentDifficultyAt(spawnPos), MobSpawnType.MOB_SUMMONED, null, null);
+
+        // Untouchable & motionless until tick 58.4
+        summon.setInvulnerable(true);
+        summon.setNoAi(true);
+        summon.setTarget(null);
+
+        serverLevel.addFreshEntity(summon);
+        pendingSummons.add(summon);
+
+        // Outward circle "shield" particle burst!
+        spawnSummonShieldBurst(serverLevel, spawnX, spawnY, spawnZ);
+    }
+
+    private void releasePendingSummons() {
+        LivingEntity commanderTarget = commander.getTarget();
+        for (IAnimatedMonster summon : pendingSummons) {
+            if (summon != null && summon.isAlive()) {
+                summon.setInvulnerable(false);
+                summon.setNoAi(false);
+                // Inherit target only when fighting non-player mobs (e.g., Mob Battle Mod)
+                if (commanderTarget != null && !(commanderTarget instanceof Player) && !(commanderTarget instanceof IShardLizard)) {
+                    summon.setTarget(commanderTarget);
+                } else {
+                    summon.setTarget(null);
+                }
+            }
+        }
+        pendingSummons.clear();
+    }
+
+    /**
+     * Rarest -> Most Common: CHARGER -> THRASHER -> SPIKE_THROWER -> SLASHER -> SCOUT
+     **/
+    private EntityType<? extends IAnimatedMonster> rollRandomShardLizard() {
+        float roll = commander.getRandom().nextFloat();
+        if (roll < 0.05f) return ModEntities.SHARD_LIZARD_CHARGER.get(); // 5% (Rarest)
+        if (roll < 0.15f) return ModEntities.SHARD_LIZARD_THRASHER.get(); // 10%
+        if (roll < 0.35f) return ModEntities.SHARD_LIZARD_SPIKE_THROWER.get(); // 20%
+        if (roll < 0.65f) return ModEntities.SHARD_LIZARD_SLASHER.get(); // 30%
+        return ModEntities.SHARD_LIZARD_SCOUT.get(); // 35% (Most Common)
+    }
+
+    /**
+     * =======================================================================
+     * 4. SPIT_FIRE (Ticks 40.0 -> 160.0: locked facing, FLAME beam, burn + dmg)
+     * =======================================================================
+     **/
+    private void tickSpitFire(LivingEntity target, int animTick) {
+        if (!facingLocked) {
+            if (target != null && target.isAlive()) {
+                commander.getLookControl().setLookAt(target, 360.0f, 360.0f);
+            }
+            lockedYaw = commander.getYRot();
+            lockedPitch = commander.getXRot();
+            facingLocked = true;
+        } else if (target != null && target.isAlive()) {
+            // Slowly sweep yaw toward the target so the flame stream tracks them
+            double dx = target.getX() - commander.getX();
+            double dz = target.getZ() - commander.getZ();
+            float desiredYaw = (float) (Mth.atan2(dz, dx) * (180.0d / Math.PI)) - 90.0f;
+            float yawDiff = Mth.wrapDegrees(desiredYaw - lockedYaw);
+            lockedYaw += Mth.clamp(yawDiff, -MAX_SPIT_TURN_DEG, MAX_SPIT_TURN_DEG);
+        }
+
+        commander.setYRot(lockedYaw);
+        commander.yBodyRot = lockedYaw;
+        commander.yHeadRot = lockedYaw;
+        commander.setXRot(lockedPitch);
+        commander.setDeltaMovement(0.0d, commander.getDeltaMovement().y, 0.0d);
+
+        if (animTick < 40 || animTick >= 160) return;
+        if (!(commander.level() instanceof ServerLevel serverLevel)) return;
+
+        double range = 20.0d;
+        Vec3 flatForward = Vec3.directionFromRotation(0.0f, lockedYaw).normalize();
+
+        // 1. Starting point: front of the lowered mouth
+        double forwardReach = (commander.getBbWidth() * 0.5d) + MOUTH_EXTRA_FORWARD;
+        Vec3 mouthPos = commander.getEyePosition()
+                .add(flatForward.scale(forwardReach))
+                .add(0.0d, MOUTH_Y_FROM_EYES, 0.0d);
+
+        // 2. End point: straight ahead by 'range' blocks, on the Commander's own ground Y-level
+        Vec3 endPos = new Vec3(
+                mouthPos.x + flatForward.x * range,
+                commander.getY() + 0.15d, // Slightly above floor so particles don't clip underground
+                mouthPos.z + flatForward.z * range
+        );
+
+        // Direction vector & actual 3D length from mouthPos -> ground-level endPos
+        Vec3 beamVec = endPos.subtract(mouthPos);
+        double beamLength = beamVec.length();
+        Vec3 beamDir = beamLength > 0.001d ? beamVec.normalize() : flatForward;
+
+        // 3. Fill the angled corridor from mouthPos to endPos with custom FLAME particles
+        int steps = Math.max(1, (int) (beamLength * 2.5d));
+        for (int i = 0; i <= steps; i++) {
+            double dist = (beamLength * i) / steps;
+            Vec3 point = mouthPos.add(beamDir.scale(dist));
+            serverLevel.sendParticles(
+                    ModParticles.FLAME.get(),
+                    point.x, point.y, point.z,
+                    2, 0.35d, 0.35d, 0.35d, 0.02d
+            );
+        }
+
+        AABB searchBox = new AABB(mouthPos, endPos).inflate(1.5d);
+        List<LivingEntity> victims = serverLevel.getEntitiesOfClass(
+                LivingEntity.class,
+                searchBox,
+                e -> e != commander && e.isAlive() && !(e instanceof IShardLizard)
+        );
+
+        for (LivingEntity victim : victims) {
+            if (isInsideFlameCorridor(victim, mouthPos, beamDir, beamLength, 1.35d)) {
+                victim.setSecondsOnFire(4);
+                if (animTick % 5 == 0) {
+                    float fireDmg = (float) (4.0f * commander.getCombatConfig().spitFireDamageMultiplier.get());
+                    victim.hurt(commander.damageSources().inFire(), fireDmg);
+                }
+            }
+        }
+    }
+
+    private boolean isInsideFlameCorridor(LivingEntity entity, Vec3 origin, Vec3 dir, double maxDist, double radius) {
+        Vec3 toEntity = entity.getBoundingBox().getCenter().subtract(origin);
+        double along = toEntity.dot(dir);
+        if (along < 0.0d || along > maxDist) return false;
+        Vec3 closestPoint = origin.add(dir.scale(along));
+        return entity.getBoundingBox().inflate(radius).contains(closestPoint);
+    }
+
+    /**
+     * =======================================================================
+     * 4. VENGEANCE (175 lift -> 220 invisible -> 230 TP -> 313.4 strike + shake)
+     * =======================================================================
+     **/
+    private void tickVengeance(int animTick) {
+        if (!(commander.level() instanceof ServerLevel serverLevel)) return;
+        float[] effectTicks = commander.getEffectTicks(); // {175.0f, 220.0f, 230.0f}
+        float liftStartTick = effectTicks[0];
+        float invisibleTick = effectTicks[1];
+        float teleportTick  = effectTicks[2];
+        // 175.0 -> 220.0: Lift ~5 blocks into the air
+        if (animTick >= liftStartTick && animTick < invisibleTick) {
+            if (!liftStarted) {
+                liftStarted = true;
+                liftStartY = commander.getY();
+                commander.setNoGravity(true);
+            }
+            float progress = Mth.clamp((animTick - liftStartTick) / (invisibleTick - liftStartTick), 0.0f, 1.0f);
+            double targetY = liftStartY + (5.0d * progress);
+            commander.setDeltaMovement(0.0d, (targetY - commander.getY()) * 0.4d, 0.0d);
+        }
+
+        // 220.0: Stop lifting and turn invisible
+        if (animTick >= invisibleTick && !wentInvisible) {
+            wentInvisible = true;
+            commander.setDeltaMovement(Vec3.ZERO);
+            commander.setInvisible(true);
+        }
+
+        // 230.0: Teleport ~1.5 blocks in front of the top Vengeance contributor & become visible
+        if (animTick >= teleportTick && !teleported) {
+            teleported = true;
+            commander.setNoGravity(false);
+            commander.setInvisible(false);
+
+            vengeanceTarget = commander.getTopVengeanceTarget(serverLevel);
+            if (vengeanceTarget != null && vengeanceTarget.isAlive()) {
+                Vec3 targetLook = Vec3.directionFromRotation(0.0f, vengeanceTarget.getYRot()).normalize();
+                Vec3 tpPos = vengeanceTarget.position().add(targetLook.scale(1.5d));
+                commander.teleportTo(tpPos.x, vengeanceTarget.getY(), tpPos.z);
+                // Face the target immediately
+                double dx = vengeanceTarget.getX() - commander.getX();
+                double dz = vengeanceTarget.getZ() - commander.getZ();
+                float faceYaw = (float) (Mth.atan2(dz, dx) * (180.0d / Math.PI)) - 90.0f;
+                commander.setYRot(faceYaw);
+                commander.yBodyRot = faceYaw;
+                commander.yHeadRot = faceYaw;
+            }
+        }
+
+        // 313.4: Land the Vengeance strike + Screen Shake + clear Paralysis + reset Meter
+        float strikeTick = commander.getAttackDamageTick()[0]; // 313.4f
+        if (hitIndex == 0 && animTick >= strikeTick) {
+            hitIndex++;
+
+            float shakeRadius = 24.0f;
+            List<Player> nearbyPlayers = serverLevel.getEntitiesOfClass(
+                    Player.class,
+                    commander.getBoundingBox().inflate(shakeRadius),
+                    p -> p.isAlive() && commander.distanceToSqr(p) <= shakeRadius * shakeRadius
+            );
+            for (Player player : nearbyPlayers) {
+                CameraShakeEntity.cameraShake(
+                        serverLevel,
+                        player.position(),
+                        shakeRadius,
+                        1.4f, // magnitude
+                        20,   // duration
+                        10    // fadeDuration
+                );
+            }
+
+            LivingEntity victim = vengeanceTarget != null && vengeanceTarget.isAlive()
+                    ? vengeanceTarget
+                    : commander.getTarget();
+
+            if (victim != null && victim.isAlive()) {
+                float dmg = commander.getCurrentAttackDamage()[0];
+                victim.hurt(ModDamageTypes.vengeanceDamage(serverLevel, commander), dmg);
+                victim.removeEffect(ModEffects.PARALYSIS.get());
+            }
+
+            commander.clearVengeanceTracking();
+        }
+    }
+
+    // =======================================================================
+    // HELPERS
+    // =======================================================================
+    private boolean isExemptFromVengeanceInterrupt(int type) {
+        return type == ShardLizardCommander.STUN_ROAR
+                || type == ShardLizardCommander.SPIT_FIRE
+                || type == ShardLizardCommander.SUMMON;
+    }
+
+    private boolean isUninterruptibleOrRangedSpecial(int type) {
+        return type == ShardLizardCommander.STUN_ROAR
+                || type == ShardLizardCommander.SUMMON
+                || type == ShardLizardCommander.VENGEANCE
+                || type == ShardLizardCommander.SPIT_FIRE;
+    }
+
+    private boolean isStationaryAttack(int type) {
+        return type == ShardLizardCommander.STUN_ROAR
+                || type == ShardLizardCommander.SUMMON
+                || type == ShardLizardCommander.VENGEANCE
+                || type == ShardLizardCommander.SPIT_FIRE;
+    }
+
+    private double getMeleeReachSqr(LivingEntity target) {
+        double reach = (commander.getBbWidth() * 0.75d) + target.getBbWidth() + 1.2d;
+        return reach * reach;
+    }
+
+    private void spawnSummonShieldBurst(ServerLevel serverLevel, double centerX, double centerY, double centerZ) {
+        int latitudeRings = 14;     // 14 vertical rings from the top pole down to ground level (top hemisphere only)
+        int maxEquatorialPts = 44;  // 44 particles around the base ring (~350+ total particles per dome)
+        double outwardSpeed = 0.14d; // Expands outward and settles ~1.0 block away from the summon
+
+        for (int lat = 0; lat <= latitudeRings; lat++) {
+            // phi goes from 0 (straight up) to PI/2 (ground horizon) -> top half of sphere only!
+            double phi = (Math.PI * 0.5d * lat) / latitudeRings;
+            double dirY = Math.cos(phi);
+            double horizRadius = Math.sin(phi);
+
+            // Scale horizontal point count by ring circumference so density stays even from pole to ground
+            int pointsInRing = Math.max(1, (int) Math.round(maxEquatorialPts * horizRadius));
+
+            for (int lon = 0; lon < pointsInRing; lon++) {
+                double theta = (2.0d * Math.PI * lon) / pointsInRing;
+                double dirX = horizRadius * Math.cos(theta);
+                double dirZ = horizRadius * Math.sin(theta);
+
+                // Spawn slightly above ground (centerY + 0.1) so horizon particles don't clip into floor blocks
+                serverLevel.sendParticles(
+                        ParticleTypes.END_ROD,
+                        centerX, centerY + 0.1d, centerZ,
+                        0,
+                        dirX, dirY, dirZ,
+                        outwardSpeed
+                );
+            }
+        }
+    }
+
+    private int countNearbyShardLizards() {
+        return commander.level().getEntitiesOfClass(
+                LivingEntity.class,
+                commander.getBoundingBox().inflate(32.0d),
+                e -> e != commander && e.isAlive() && e instanceof IShardLizard
+        ).size();
+    }
 }
-//    @Override
-//    public void start() {
-//        super.start();
-//        attacksDelay = 40;
-//        ticksUntilNextAttack = 40;
-//    }
-//
-//    @Override
-//    public void stop() {
-//        roarPushedTargets.clear();
-//        resetVengeanceLiftState();
-//        entity.setIsAttacking(false);
-//        super.stop();
-//    }
-//
-//    @Override
-//    public void tick() {
-//        super.tick();
-//        if (shouldCountTillNextAttack) {
-//            ticksUntilNextAttack = Math.max(ticksUntilNextAttack - 1, 0);
-//        }
-//    }
-//
-//    @Override
-//    protected void checkAndPerformAttack(LivingEntity enemy, double distToEnemySqr) {
-//        float[] damageTicks = entity.getAttackDamageTick();
-//        int comboDamageTicksReached = 0;
-//
-//        if (entity.getVengeanceMeterValue() != 7 && isEnemyWithinAttackDistance(enemy, distToEnemySqr)) {
-//            shouldCountTillNextAttack = true;
-//
-//            if (!entity.isAttacking()) {
-//                if (isTimeToStartAttackAnimation()) {
-//                    entity.startAttackAnimation();
-//                    resetAttackCooldown();
-//                }
-//                return;
-//            }
-//
-//            if (entity.getAttackType() == ShardLizardCommander.DOUBLE_WHIP ||
-//                    entity.getAttackType() == ShardLizardCommander.HEAVY_SLASHES ||
-//                    entity.getAttackType() == ShardLizardCommander.HEAVY_SLASHES_W_SLAM ||
-//                    entity.getAttackType() == ShardLizardCommander.THREE_STRIKES_COMBO ||
-//                    entity.getAttackType() == ShardLizardCommander.DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM &&
-//                    entity.getAttackType() != ShardLizardCommander.STUN_ROAR &&
-//                    entity.getAttackType() != ShardLizardCommander.SUMMON &&
-//                    entity.getAttackType() != ShardLizardCommander.SPIT_FIRE) {
-//                for (int i = 0; i < damageTicks.length; i++) {
-//                    comboDamageTicksReached = i;
-//                    if (entity.attackAnimTicks >= damageTicks[i] && damageTicks[i] > entity.getLastComboDamageTicksReached()) {
-//                        mob.getLookControl().setLookAt(enemy.getX(), enemy.getEyeY(), enemy.getZ());
-//                        performAttack(enemy, comboDamageTicksReached);
-//                        entity.setLastComboDamageTicksReached(damageTicks[i]);
-//                        break;
-//                    }
-//                }
-//            } else if (
-//                    entity.getAttackType() != ShardLizardCommander.STUN_ROAR &&
-//                    entity.getAttackType() != ShardLizardCommander.SUMMON &&
-//                    entity.getAttackType() != ShardLizardCommander.SPIT_FIRE) {
-//                for (float tick : damageTicks) {
-//                    if (!entity.hasAttackDamageApplied() && entity.attackAnimTicks >= tick) {
-//                        mob.getLookControl().setLookAt(enemy.getX(), enemy.getEyeY(), enemy.getZ());
-//                        performAttack(enemy, comboDamageTicksReached);
-//                        entity.setAttackDamageApplied(true);
-//                        break;
-//                    }
-//                }
-//            } else {
-//                if (entity.getAttackType() == ShardLizardCommander.STUN_ROAR) {
-//                    if (entity.level().isClientSide) return;
-//
-//                    if (entity.attackAnimTicks >= 16) {
-//                        for (Entity target : entity.level().getEntities(entity, entity.getBoundingBox().inflate(5.0d))) {
-//                            if (target == entity || !target.isAlive()) continue;
-//
-//                            Vec3 awayFromCommander = entity.position().subtract(target.position());
-//                            double awayLengthSq = awayFromCommander.lengthSqr();
-//                            if (awayLengthSq < 1.0e-6d) continue;
-//
-//                            Vec3 push = awayFromCommander.normalize().scale(0.20d);
-//                            Vec3 currentVelocity = target.getDeltaMovement();
-//                            target.setDeltaMovement(
-//                                    currentVelocity.x - push.x,
-//                                    Math.max(currentVelocity.y, 0.0d) + 0.10d,
-//                                    currentVelocity.z - push.z
-//                            );
-//                            target.hurtMarked = true;
-//                            roarPushedTargets.add(target);
-//                        }
-//                    }
-//
-//                    if (entity.attackAnimTicks >= 20) {
-//                        for (Entity target : roarPushedTargets) {
-//                            if (target == null || !target.isAlive()) continue;
-//                            if (target instanceof LivingEntity livingTarget) {
-//                                livingTarget.addEffect(
-//                                        new MobEffectInstance(
-//                                                ModEffects.PARALYSIS.get(),
-//                                                10 * 20, 0,
-//                                                false, true
-//                                        )
-//                                );
-//                            }
-//                        }
-//                        roarPushedTargets.clear();
-//                    }
-//                }
-//                if (entity.getAttackType() == ShardLizardCommander.SUMMON) {
-//                    if (entity.level().isClientSide) return;
-//
-//                    if (entity.attackAnimTicks >= 20) {
-//                        int entityX = (int) entity.getX();
-//                        int entityY = (int) entity.getY();
-//                        int entityZ = (int) entity.getZ();
-//                        BlockPos summon1Pos = new BlockPos(entityX + 1, entityY, entityZ);
-//                        BlockPos summon2Pos = new BlockPos(entityX - 1, entityY, entityZ);
-//                        BlockPos summon3Pos = new BlockPos(entityX, entityY, entityZ + 1);
-//                        BlockPos summon4Pos = new BlockPos(entityX, entityY, entityZ - 1);
-//                        Monster summon2;
-//                        Monster summon3;
-//                        Monster summon4;
-//                        Monster summon1;
-//                        LivingEntity target = entity.getTarget();
-//                        float roll;
-//
-//                        roll = entity.getRandom().nextFloat();
-//                        if (roll < 0.001f) {
-//                            summon1 = new ShardLizardCommander(ModEntities.SHARD_LIZARD_COMMANDER.get(), entity.level());
-//                        } else if (roll < 0.25f) {
-//                            summon1 = new ShardLizardThrasher(ModEntities.SHARD_LIZARD_THRASHER.get(), entity.level());
-//                        } else if (roll < 0.30f) {
-//                            summon1 = new ShardLizardSlasher(ModEntities.SHARD_LIZARD_SLASHER.get(), entity.level());
-//                        } else if (roll < 0.35f) {
-//                            summon1 = new ShardLizardSpikeThrower(ModEntities.SHARD_LIZARD_SPIKE_THROWER.get(), entity.level());
-//                        } else if (roll < 0.40f) {
-//                            summon1 = new ShardLizardCharger(ModEntities.SHARD_LIZARD_CHARGER.get(), entity.level());
-//                        } else {
-//                            summon1 = new ShardLizardScout(ModEntities.SHARD_LIZARD_SCOUT.get(), entity.level());
-//                        }
-//
-//                        roll = entity.getRandom().nextFloat();
-//                        if (roll < 0.001f) {
-//                            summon2 = new ShardLizardCommander(ModEntities.SHARD_LIZARD_COMMANDER.get(), entity.level());
-//                        } else if (roll < 0.25f) {
-//                            summon2 = new ShardLizardThrasher(ModEntities.SHARD_LIZARD_THRASHER.get(), entity.level());
-//                        } else if (roll < 0.30f) {
-//                            summon2 = new ShardLizardSlasher(ModEntities.SHARD_LIZARD_SLASHER.get(), entity.level());
-//                        } else if (roll < 0.35f) {
-//                            summon2 = new ShardLizardSpikeThrower(ModEntities.SHARD_LIZARD_SPIKE_THROWER.get(), entity.level());
-//                        } else if (roll < 0.40f) {
-//                            summon2 = new ShardLizardCharger(ModEntities.SHARD_LIZARD_CHARGER.get(), entity.level());
-//                        } else {
-//                            summon2 = new ShardLizardScout(ModEntities.SHARD_LIZARD_SCOUT.get(), entity.level());
-//                        }
-//
-//                        roll = entity.getRandom().nextFloat();
-//                        if (roll < 0.001f) {
-//                            summon3 = new ShardLizardCommander(ModEntities.SHARD_LIZARD_COMMANDER.get(), entity.level());
-//                        } else if (roll < 0.25f) {
-//                            summon3 = new ShardLizardThrasher(ModEntities.SHARD_LIZARD_THRASHER.get(), entity.level());
-//                        } else if (roll < 0.30f) {
-//                            summon3 = new ShardLizardSlasher(ModEntities.SHARD_LIZARD_SLASHER.get(), entity.level());
-//                        } else if (roll < 0.35f) {
-//                            summon3 = new ShardLizardSpikeThrower(ModEntities.SHARD_LIZARD_SPIKE_THROWER.get(), entity.level());
-//                        } else if (roll < 0.40f) {
-//                            summon3 = new ShardLizardCharger(ModEntities.SHARD_LIZARD_CHARGER.get(), entity.level());
-//                        } else {
-//                            summon3 = new ShardLizardScout(ModEntities.SHARD_LIZARD_SCOUT.get(), entity.level());
-//                        }
-//
-//                        roll = entity.getRandom().nextFloat();
-//                        if (roll < 0.001f) {
-//                            summon4 = new ShardLizardCommander(ModEntities.SHARD_LIZARD_COMMANDER.get(), entity.level());
-//                        } else if (roll < 0.25f) {
-//                            summon4 = new ShardLizardThrasher(ModEntities.SHARD_LIZARD_THRASHER.get(), entity.level());
-//                        } else if (roll < 0.30f) {
-//                            summon4 = new ShardLizardSlasher(ModEntities.SHARD_LIZARD_SLASHER.get(), entity.level());
-//                        } else if (roll < 0.35f) {
-//                            summon4 = new ShardLizardSpikeThrower(ModEntities.SHARD_LIZARD_SPIKE_THROWER.get(), entity.level());
-//                        } else if (roll < 0.40f) {
-//                            summon4 = new ShardLizardCharger(ModEntities.SHARD_LIZARD_CHARGER.get(), entity.level());
-//                        } else {
-//                            summon4 = new ShardLizardScout(ModEntities.SHARD_LIZARD_SCOUT.get(), entity.level());
-//                        }
-//
-//                        summon1.moveTo(summon1Pos, 0.0f, 0.0f);
-//                        summon2.moveTo(summon2Pos, 0.0f, 0.0f);
-//                        summon3.moveTo(summon3Pos, 0.0f, 0.0f);
-//                        summon4.moveTo(summon4Pos, 0.0f, 0.0f);
-//
-//                        summon1.setTarget(target);
-//                        summon2.setTarget(target);
-//                        summon3.setTarget(target);
-//                        summon4.setTarget(target);
-//
-//                        entity.level().addFreshEntity(summon1);
-//                        entity.level().addFreshEntity(summon2);
-//                        entity.level().addFreshEntity(summon3);
-//                        entity.level().addFreshEntity(summon4);
-//                    }
-//                }
-//                if (entity.getAttackType() == ShardLizardCommander.SPIT_FIRE) {}
-//            }
-//
-//            if (!entity.isAttacking()) {
-//                roarPushedTargets.clear();
-//            }
-//            return;
-//        } else if (entity.getVengeanceMeterValue() == 7) {
-//            LOGGER.atInfo().log("VENGEANCE ACTIVE: VM == " + entity.getVengeanceMeterValue());
-//            shouldCountTillNextAttack = true;
-//            if (!entity.isAttacking()) {
-//                LOGGER.atInfo().log("Entity not attacking!");
-//                entity.startAttackAnimation(ShardLizardCommander.VENGEANCE);
-//                return;
-//            }
-//
-//            if (vengeanceLiftActive && vengeanceLiftTicksRemaining > 0) {
-//                LOGGER.atInfo().log("vengeanceLiftActive && vengeanceLiftTicksRemaining > 0 passed! ( vLA == " + vengeanceLiftActive + ", vLTR == " + vengeanceLiftTicksRemaining + ")");
-//                entity.setDeltaMovement(0.0d, 0.12d, 0.0d);
-//                LOGGER.atInfo().log("Movement set! (0.0d, 0.12d, 0.0d)");
-//                entity.hurtMarked = true;
-//                vengeanceLiftTicksRemaining--;
-//            }
-//
-//            float[] effectTicks = entity.getEffectTicks();
-//            for (int i = 0; i < effectTicks.length; i++) {
-//                if (i == 0) {
-//                    LOGGER.atInfo().log("i == 0!");
-//                    if (entity.attackAnimTicks >= effectTicks[i] && effectTicks[i] > entity.getLastEffectTicksReached()) {
-//                        LOGGER.atInfo().log("(i == 0) entity.attackAnimTicks >= effectTicks[i] && effectTicks[i] > entity.getLastEffectTicksReached() passed! ( e.aAT == " + entity.attackAnimTicks + ", eT[i] == " + effectTicks[i] + ", e.gLETR() == " + entity.getLastEffectTicksReached() + ")");
-//                        vengeanceLiftActive = true;
-//                        vengeanceLiftTicksRemaining = 45;
-//                        if (vengeanceHovering) {
-//                            LOGGER.atInfo().log("entity is vengeanceHovering! Resetting...");
-//                            entity.setNoGravity(false);
-//                            vengeanceHovering = false;
-//                            LOGGER.atInfo().log("...Reset!");
-//                        }
-//                        entity.setLastEffectTicksReached(effectTicks[i]);
-//                        LOGGER.atInfo().log("lastEffectTicksReached == " + effectTicks[i] + "!");
-//                        break;
-//                    }
-//                    LOGGER.atInfo().log("(i == 0) entity.attackAnimTicks >= effectTicks[i] && effectTicks[i] > entity.getLastEffectTicksReached() FAILED! ( e.aAT == " + entity.attackAnimTicks + ", eT[i] == " + effectTicks[i] + ", e.gLETR() == " + entity.getLastEffectTicksReached() + ")");
-//                } else if (i == 1) {
-//                    LOGGER.atInfo().log("i == 1!");
-//                    if (entity.attackAnimTicks >= effectTicks[i] && effectTicks[i] > entity.getLastEffectTicksReached()) {
-//                        LOGGER.atInfo().log("(i == 1) entity.attackAnimTicks >= effectTicks[i] && effectTicks[i] > entity.getLastEffectTicksReached() passed! ( e.aAT == " + entity.attackAnimTicks + ", eT[i] == " + effectTicks[i] + ", e.gLETR() == " + entity.getLastEffectTicksReached() + ")");
-//                        vengeanceLiftActive = false;
-//                        vengeanceLiftTicksRemaining = 0;
-//                        entity.setDeltaMovement(0.0d, 0.0d, 0.0d);
-//                        LOGGER.atInfo().log("deltaMovement == 0.0d, 0.0d, 0.0d.");
-//                        entity.setNoGravity(true);
-//                        vengeanceHovering = true;
-//                        entity.setInvisible(true);
-//                        LOGGER.atInfo().log("entity is Invisible!");
-//                        LivingEntity target = entity.getTarget();
-//                        if (target != null) {
-//                            LOGGER.atInfo().log("target != null (target == " + target.getDisplayName() + ")");
-//                            target.addEffect(new MobEffectInstance(ModEffects.PARALYSIS.get(), -1, 0,
-//                                    false, false, true));
-//                            target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, -1, 0,
-//                                    false, false, true));
-//                            LOGGER.atInfo().log("added effects to target.");
-//                            double targetX = target.getX();
-//                            double targetY = target.getY();
-//                            double targetZ = target.getZ();
-//                            entity.teleportTo(targetX, targetY, targetZ);
-//                            LOGGER.atInfo().log("teleported entity to target.");
-//                        } else LOGGER.atInfo().log("target is NULL!!!");
-//                        entity.setLastEffectTicksReached(effectTicks[i]);
-//                        LOGGER.atInfo().log("lastEffectTicksReached == " + effectTicks[i] + "!");
-//                        break;
-//                    }
-//                    LOGGER.atInfo().log("(i == 1) entity.attackAnimTicks >= effectTicks[i] && effectTicks[i] > entity.getLastEffectTicksReached() FAILED! ( e.aAT == " + entity.attackAnimTicks + ", eT[i] == " + effectTicks[i] + ", e.gLETR() == " + entity.getLastEffectTicksReached() + ")");
-//                } else if (i == 2) {
-//                    LOGGER.atInfo().log("i == 2!");
-//                    if (entity.attackAnimTicks >= effectTicks[i] && effectTicks[i] > entity.getLastEffectTicksReached()) {
-//                        LOGGER.atInfo().log("(i == 2) entity.attackAnimTicks >= effectTicks[i] && effectTicks[i] > entity.getLastEffectTicksReached() passed! ( e.aAT == " + entity.attackAnimTicks + ", eT[i] == " + effectTicks[i] + ", e.gLETR() == " + entity.getLastEffectTicksReached() + ")");
-//                        entity.setNoGravity(false);
-//                        vengeanceHovering = false;
-//                        entity.setInvisible(false);
-//                        LOGGER.atInfo().log("entity != isInvisible");
-//                        for (int d = 0; d < damageTicks.length; d++) {
-//                            comboDamageTicksReached = d;
-//                            if (entity.attackAnimTicks >= damageTicks[d] && damageTicks[d] > entity.getLastComboDamageTicksReached()) {
-//                                LOGGER.atInfo().log("entity.attackAnimTicks >= damageTicks[d] && damageTicks[d] > entity.getLastComboDamageTicksReached() passed! (e.aAT == " + entity.attackAnimTicks + ", dT[d] == " + damageTicks[d] + ", e.gLCDTR() == " + entity.getLastComboDamageTicksReached() + ")");
-//                                mob.getLookControl().setLookAt(enemy.getX(), enemy.getEyeY(), enemy.getZ());
-//                                performAttack(enemy, comboDamageTicksReached);
-//                                LOGGER.atInfo().log("performAttack(enemy, comboDamageTicksReached) has been called");
-//                                entity.setLastComboDamageTicksReached(damageTicks[d]);
-//                                LOGGER.atInfo().log("lastComboDamageTicksReached == " + damageTicks[d] + "!");
-//                                entity.setLastEffectTicksReached(effectTicks[i]);
-//                                LOGGER.atInfo().log("lastEffectTicksReached == " + effectTicks[i] + "!");
-//                                break;
-//                            }
-//                        }
-//                        LivingEntity target = entity.getTarget();
-//                        if (target != null) {
-//                            target.removeEffect(MobEffects.BLINDNESS);
-//                            target.removeEffect(ModEffects.PARALYSIS.get());
-//                            LOGGER.atInfo().log("removed given effects (BLINDNESS, PARALYSIS) from target.");
-//                        } else LOGGER.atInfo().log("target == NULL!!!");
-//                    }
-//                    LOGGER.atInfo().log("(i == 3) entity.attackAnimTicks >= effectTicks[i] && effectTicks[i] > entity.getLastEffectTicksReached() FAILED! ( e.aAT == " + entity.attackAnimTicks + ", eT[i] == " + effectTicks[i] + ", e.gLETR() == " + entity.getLastEffectTicksReached() + ")");
-//                    entity.resetVengeanceMeter(0);
-//                    LOGGER.atInfo().log("vengeanceMeter is now at 0");
-//                }
-//            }
-//        }
-//
-//        roarPushedTargets.clear();
-//        resetAttackCooldown();
-//        shouldCountTillNextAttack = false;
-//        resetVengeanceLiftState();
-//        entity.setIsAttacking(false);
-//        entity.attackAnimTicks = 0;
-//    }
-//
-//    private void resetVengeanceLiftState() {
-//        vengeanceLiftActive = false;
-//        vengeanceLiftTicksRemaining = 0;
-//        if (vengeanceHovering) {
-//            entity.setNoGravity(false);
-//            vengeanceHovering = false;
-//        }
-//    }
-//
-//    private boolean isEnemyWithinAttackDistance(LivingEntity enemy, double distToEnemySqr) {
-//        return distToEnemySqr <= getAttackReachSqr(enemy) + 1.0D;
-//    }
-//
-//    @Override
-//    protected double getAttackReachSqr(LivingEntity attackTarget) {
-//        return super.getAttackReachSqr(attackTarget) + 1.5d;
-//    }
-//
-//    @Override
-//    protected void resetAttackCooldown() {
-//        ticksUntilNextAttack = adjustedTickDelay(attacksDelay * 2);
-//    }
-//
-//    @Override
-//    protected boolean isTimeToAttack() {
-//        return ticksUntilNextAttack <= 0;
-//    }
-//
-//    protected boolean isTimeToStartAttackAnimation() {
-//        return ticksUntilNextAttack <= attacksDelay;
-//    }
-//
-//    protected int getTicksUntilNextAttack() {
-//        return ticksUntilNextAttack;
-//    }
-//
-//    protected void performAttack(LivingEntity enemy, int comboDamageTicksReached) {
-//        mob.swing(InteractionHand.MAIN_HAND);
-//        float[] amount = entity.getCurrentAttackDamage();
-//        float damageAmount = amount[comboDamageTicksReached];
-//
-//        if (entity.getAttackType() == ShardLizardCommander.DOUBLE_WHIP ||
-//                entity.getAttackType() == ShardLizardCommander.HEAVY_SLASHES ||
-//                entity.getAttackType() == ShardLizardCommander.HEAVY_SLASHES_W_SLAM ||
-//                entity.getAttackType() == ShardLizardCommander.THREE_STRIKES_COMBO ||
-//                entity.getAttackType() == ShardLizardCommander.DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM) {
-//            enemy.invulnerableTime = 0;
-//            enemy.hurtTime = 0;
-//        }
-//
-//        boolean didDamage = hurtWithoutKnockback(enemy, damageAmount);
-//        if (!didDamage || enemy.level().isClientSide()) {
-//            return;
-//        }
-//
-//        int attackType = entity.getAttackType();
-//        if (attackType == ShardLizardCommander.STUN_SLAM) {
-//            enemy.addEffect(new MobEffectInstance(ModEffects.PARALYSIS.get(), 5 * 20, 0,
-//                    false, true
-//            ));
-//        }
-//    }
-//
-//    private boolean hurtWithoutKnockback(LivingEntity target, float damage) {
-//        Vec3 oldVelocity = target.getDeltaMovement();
-//        boolean didDamage = target.hurt(mob.damageSources().mobAttack(mob), damage);
-//        if (didDamage) {
-//            target.setDeltaMovement(oldVelocity.x, oldVelocity.y, oldVelocity.z);
-//            target.hurtMarked = true;
-//            if (entity.vengeanceMeter >= 1) {
-//                entity.vengeanceMeter--;
-//            }
-//        }
-//        return didDamage;
-//    }

@@ -3,7 +3,7 @@ package net.weirdninja9.neo_prism.entity.ai.shard_lizards.goals.mobs.slasher;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.weirdninja9.neo_prism.effects.ModEffects;
+import net.weirdninja9.neo_prism.init.ModEffects;
 import net.weirdninja9.neo_prism.entity.entities.mobs.shardlizards.ShardLizardSlasher;
 
 import java.util.EnumSet;

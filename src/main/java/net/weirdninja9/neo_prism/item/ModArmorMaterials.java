@@ -6,6 +6,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.weirdninja9.neo_prism.NeoPrism;
+import net.weirdninja9.neo_prism.init.ModItems;
 
 import java.util.function.Supplier;
 

@@ -236,7 +236,12 @@ public class ShardLizardCommanderModel<T extends ShardLizardCommander> extends H
 					animate(entity.threeStrikesComboAnimationState, ShardLizardCommanderAnimations.THREE_STRIKES_COMBO, ageInTicks, 1.0f);
 					break;
 				case ShardLizardCommander.SUMMON:
-					animate(entity.summonAnimationState, ShardLizardCommanderAnimations.SUMMON, ageInTicks, 1.0f);
+					if (entity.isSummonAnimPaused()) {
+						// 29.2 ticks * 50ms per tick = 1460ms (exact frozen frame!)
+						KeyframeAnimations.animate(this, ShardLizardCommanderAnimations.SUMMON, 1460L, 1.0f, ANIMATION_VECTOR_CACHE);
+					} else {
+						animate(entity.summonAnimationState, ShardLizardCommanderAnimations.SUMMON, ageInTicks, 1.0f);
+					}
 					break;
 				case ShardLizardCommander.DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM:
 					animate(entity.doubleWhipHeavySlashesWSlamAnimationState, ShardLizardCommanderAnimations.DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM, ageInTicks, 1.0f);

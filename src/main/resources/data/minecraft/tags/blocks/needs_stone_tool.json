@@ -1,4 +1,5 @@
 {
+  "replace": false,
   "values": [
     "neo_prism:red_gem_block",
     "neo_prism:orange_gem_block",

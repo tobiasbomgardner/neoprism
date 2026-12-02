@@ -10,7 +10,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.weirdninja9.neo_prism.effects.ModEffects;
+import net.weirdninja9.neo_prism.init.ModEffects;
 import net.weirdninja9.neo_prism.entity.entities.mobs.shardlizards.ShardLizardThrasher;
 
 import java.util.EnumSet;

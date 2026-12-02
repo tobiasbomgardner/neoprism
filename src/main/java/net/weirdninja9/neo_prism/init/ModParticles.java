@@ -1,4 +1,4 @@
-package net.weirdninja9.neo_prism.particles;
+package net.weirdninja9.neo_prism.init;
 
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;

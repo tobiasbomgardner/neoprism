@@ -29,7 +29,7 @@ import net.weirdninja9.neo_prism.item.ModArmorMaterials;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.weirdninja9.neo_prism.entity.ai.shard_lizards.goals.mobs.scout.SLScoutAttackGoal;
-import net.weirdninja9.neo_prism.item.ModItems;
+import net.weirdninja9.neo_prism.init.ModItems;
 import net.weirdninja9.neo_prism.util.EntityUtil;
 
 import javax.annotation.Nullable;

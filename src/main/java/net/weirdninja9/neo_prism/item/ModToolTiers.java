@@ -7,6 +7,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraftforge.common.ForgeTier;
 import net.minecraftforge.common.TierSortingRegistry;
 import net.weirdninja9.neo_prism.NeoPrism;
+import net.weirdninja9.neo_prism.init.ModItems;
 import net.weirdninja9.neo_prism.util.ModTags;
 
 import java.util.List;

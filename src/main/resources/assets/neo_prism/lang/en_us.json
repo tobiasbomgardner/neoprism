@@ -139,7 +139,7 @@
   "item.neo_prism.lizard_scale": "Lizard Scale",
   "item.neo_prism.lizard_teeth": "Lizard Teeth",
   "item.neo_prism.lizard_claw": "Lizard Claw",
-  "item.neo_prism.lizard_tail": "Lizard Tail",
+  "item.neo_prism.lizard_tail_part": "Lizard Tail Part",
   "item.neo_prism.lizard_tail_spike": "Lizard Tail Spike",
   "item.neo_prism.lizard_tail_thwacker": "Lizard Tail Thwacker",
   "item.neo_prism.raw_lizard_meat": "Raw Lizard Meat",
@@ -149,7 +149,7 @@
   "item.neo_prism.shard_lizard_slasher_spawn_egg": "Shard Lizard Slasher Spawn Egg",
   "item.neo_prism.shard_lizard_thrasher_spawn_egg": "Shard Lizard Thrasher Spawn Egg",
   "item.neo_prism.shard_lizard_spike_thrower_spawn_egg": "Shard Lizard Spike Thrower Spawn Egg",
-  "item.neo_prism.shard_lizard_commander_spawn_egg": "Shard Lizard Commander Spawn Egg (WIP)",
+  "item.neo_prism.shard_lizard_commander_spawn_egg": "Shard Lizard Commander Spawn Egg",
   "item.neo_prism.prism_lighter": "Prism Lighter",
   "item.neo_prism.lizard_scale_helmet": "Lizard Scale Helmet",
   "item.neo_prism.lizard_scale_chestplate": "Lizard Scale Chestplate",
@@ -235,6 +235,10 @@
   "_COMMENT": "ENTITIES",
   "entity.neo_prism.camera_shake_entity": "Shaking Camera",
   "entity.neo_prism.falling_block_entity": "Falling Block",
+
+  "_COMMENT": "DAMAGE TYPES",
+  "death.attack.neo_prism.vengeance": "%2$s Took Vengeance On %1$s",
+  "death.attack.neo_prism.vengeance.player": "%2$s Took Vengeance On %1$s",
 
   "_COMMENT": "EFFECTS",
   "effect.neo_prism.paralysis": "Paralyzed",

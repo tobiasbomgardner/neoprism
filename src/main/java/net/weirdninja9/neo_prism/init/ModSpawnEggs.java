@@ -1,4 +1,4 @@
-package net.weirdninja9.neo_prism.item;
+package net.weirdninja9.neo_prism.init;
 
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -9,7 +9,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 import net.weirdninja9.neo_prism.NeoPrism;
-import net.weirdninja9.neo_prism.entity.ModEntities;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;

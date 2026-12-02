@@ -1,14 +1,18 @@
 package net.weirdninja9.neo_prism.entity.entities.mobs.miniboss;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
@@ -34,14 +38,18 @@ import net.weirdninja9.neo_prism.entity.entities.origins.IShardLizard;
 import net.weirdninja9.neo_prism.util.EntityUtil;
 
 import javax.annotation.Nullable;
+import java.util.*;
 
 public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLizard {
+    private final Map<UUID, Integer> vengeanceContributors = new HashMap<>();
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(ShardLizardCommander.class, EntityDataSerializers.INT);
     int VARIANT_COUNT = 9;
     private static final EntityDataAccessor<Integer> ATTACK_TYPE =
             SynchedEntityData.defineId(ShardLizardCommander.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> VENGEANCE_METER_VALUE =
             SynchedEntityData.defineId(ShardLizardCommander.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> PAUSE_SUMMON_ANIM =
+            SynchedEntityData.defineId(ShardLizardCommander.class, EntityDataSerializers.BOOLEAN);
     public static final int STUN_ROAR = 0;
     public static final int SUMMON = 1;
     public static final int SPIT_FIRE = 2;
@@ -70,6 +78,11 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     public final AnimationState doubleWhipHeavySlashesWSlamAnimationState = new AnimationState();
     public final AnimationState vengeanceAnimationState = new AnimationState();
 
+    private int noTargetSleepTicks = 0;
+    private static final int SLEEP_AFTER_NO_TARGET_TICKS = 2400; // 2 minutes (2400 ticks)
+    private int stunRoarCooldownTicks = 0;
+    private int summonCooldownTicks = 0;
+
     @Override
     public int getActivateAnimDurationTicks() {
         return 75;
@@ -77,7 +90,7 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
 
     @Override
     public double getActivationRange() {
-        return 50.0d;
+        return getInActiveRulesConfig().wakeUpDistance.get();
     }
 
     public ShardLizardCommander(EntityType<? extends Monster> entityType, Level level) {
@@ -103,6 +116,56 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     public void onAddedToWorld() {
         super.onAddedToWorld();
         EntityUtil.applyHealthMultiplier(this, getCombatConfig().hpMultiplier.get());
+    }
+
+    public boolean canUseStunRoar() {
+        return stunRoarCooldownTicks <= 0;
+    }
+
+    public boolean canUseSummon() {
+        if (summonCooldownTicks > 0) return false;
+        int activeMinions = level().getEntitiesOfClass(
+                LivingEntity.class,
+                getBoundingBox().inflate(32.0d),
+                e -> e != this && e.isAlive() && e instanceof IShardLizard
+        ).size();
+        return activeMinions < 6;
+    }
+
+    public void triggerAbilityCooldown(int attackType) {
+        if (attackType == STUN_ROAR) {
+            stunRoarCooldownTicks = 240; // 12 seconds
+        } else if (attackType == SUMMON) {
+            summonCooldownTicks = 600;   // 30 seconds
+        }
+    }
+
+    public void recordVengeanceContribution(LivingEntity attacker, int points) {
+        if (attacker != null) {
+            vengeanceContributors.merge(attacker.getUUID(), points, Integer::sum);
+        }
+    }
+
+    public void reduceVengeanceMeter(int amount) {
+        setVengeanceMeter(Math.max(0, getVengeanceMeterValue() - amount));
+    }
+
+    public void clearVengeanceTracking() {
+        setVengeanceMeter(0);
+        vengeanceContributors.clear();
+    }
+
+    @Nullable
+    public LivingEntity getTopVengeanceTarget(ServerLevel level) {
+        UUID bestId = null;
+        int highest = -1;
+        for (var entry : vengeanceContributors.entrySet()) {
+            if (entry.getValue() > highest && level.getEntity(entry.getKey()) instanceof LivingEntity living && living.isAlive()) {
+                highest = entry.getValue();
+                bestId = entry.getKey();
+            }
+        }
+        return bestId != null ? (LivingEntity) level.getEntity(bestId) : target();
     }
 
     @Override
@@ -143,28 +206,29 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     }
 
     private int selectAttackType() {
-        boolean canUseSpitFire = getHealth() <= getMaxHealth() * 0.5f;
         float roll = getRandom().nextFloat();
 
         if (roll < 0.05f) {
             return DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM;
         }
-        if (roll < 0.22f) {
-            int[] secondRarest = {
-                    THREE_STRIKES_COMBO,
-                    HEAVY_SLASHES_W_SLAM,
-                    STUN_SLAM,
-                    STUN_ROAR,
-                    SUMMON,
-                    SPIT_FIRE
-            };
-            if (!canUseSpitFire) {
-                int[] filtered = {THREE_STRIKES_COMBO, HEAVY_SLASHES_W_SLAM, STUN_SLAM, STUN_ROAR, SUMMON};
-                return filtered[getRandom().nextInt(filtered.length)];
-            }
-            return secondRarest[getRandom().nextInt(secondRarest.length)];
+        if (roll < 0.23f) { // Dedicated 18% chance for SPIT_FIRE!
+            return SPIT_FIRE;
         }
-        if (roll < 0.42f) {
+        if (roll < 0.38f) {
+            List<Integer> secondRarest = new ArrayList<>();
+            secondRarest.add(THREE_STRIKES_COMBO);
+            secondRarest.add(HEAVY_SLASHES_W_SLAM);
+            secondRarest.add(STUN_SLAM);
+
+            if (canUseStunRoar()) {
+                secondRarest.add(STUN_ROAR);
+            }
+            if (canUseSummon()) {
+                secondRarest.add(SUMMON);
+            }
+            return secondRarest.get(getRandom().nextInt(secondRarest.size()));
+        }
+        if (roll < 0.58f) {
             int[] thirdRarest = {HEAVY_SLASHES, DOUBLE_WHIP};
             return thirdRarest[getRandom().nextInt(thirdRarest.length)];
         }
@@ -192,7 +256,8 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     @Override
     public float getAttackAnimDurationTicks() {
         return switch (getAttackType()) {
-            case STUN_ROAR, SUMMON -> 40.0f;
+            case STUN_ROAR -> 40.0f;
+            case SUMMON -> 58.4f;
             case SPIT_FIRE -> 175.0f;
             case BITE, WHIP -> 20.0f;
             case STUN_SLAM -> 35.3f;
@@ -208,17 +273,28 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     }
 
     public float[] getCurrentAttackDamage() {
+        var combat = getCombatConfig();
         return switch (getAttackType()) {
-            case BITE, WHIP -> new float[] {5.0f};
-            case STUN_SLAM, HEAVY_SLASH -> new float[] {7.0f};
-            case DOUBLE_WHIP -> new float[] {3.0f, 5.0f};
-            case HEAVY_SLASHES -> new float[] {5.0f, 5.0f};
-            case HEAVY_SLASHES_W_SLAM -> new float[] {5.0f, 5.0f, 7.0f};
-            case THREE_STRIKES_COMBO -> new float[] {3.0f, 5.0f, 5.0f};
-            case DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM -> new float[] {3.0f, 5.0f, 5.0f, 5.0f, 7.0f};
-            case VENGEANCE -> new float[] {10.0f};
-            default -> new float[] {};
+            case BITE -> scaleArray(new float[]{8.0f}, combat.biteMultiplier.get());
+            case STUN_SLAM -> scaleArray(new float[]{10.0f}, combat.heavySlashMultiplier.get());
+            case WHIP -> scaleArray(new float[]{7.0f}, combat.whipMultiplier.get());
+            case HEAVY_SLASH -> scaleArray(new float[]{11.0f}, combat.heavySlashMultiplier.get());
+            case DOUBLE_WHIP -> scaleArray(new float[]{6.5f, 7.5f}, combat.doubleWhipMultiplier.get());
+            case HEAVY_SLASHES -> scaleArray(new float[]{9.0f, 10.5f}, combat.heavySlashesMultiplier.get());
+            case HEAVY_SLASHES_W_SLAM -> scaleArray(new float[]{9.0f, 10.0f, 12.5f}, combat.heavySlashesWithSlamMultiplier.get());
+            case THREE_STRIKES_COMBO -> scaleArray(new float[]{7.5f, 8.5f, 11.5f}, combat.threeComboMultiplier.get());
+            case DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM -> scaleArray(new float[]{6.0f, 6.5f, 8.5f, 9.5f, 12.5f}, combat.doubleWhipHeavySlashesWithSlamMultiplier.get());
+            case VENGEANCE -> new float[]{10.0f};
+            default -> new float[]{8.0f};
         };
+    }
+
+    private float[] scaleArray(float[] base, double mult) {
+        float[] scaled = new float[base.length];
+        for (int i = 0; i < base.length; i++) {
+            scaled[i] = (float) (base[i] * mult);
+        }
+        return scaled;
     }
 
     public float[] getEffectTicks() {
@@ -236,27 +312,6 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
 
     public void setAttackType(int attackType) {
         entityData.set(ATTACK_TYPE, Mth.clamp(attackType, STUN_ROAR, VENGEANCE));
-        if (level() instanceof ServerLevel serverLevel) {
-            String attackName = switch (getAttackType()) {
-                case 0 -> "Stun Roar";
-                case 1 -> "Summon";
-                case 2 -> "Spit Fire";
-                case 3 -> "Bite";
-                case 4 -> "Stun Slam";
-                case 5 -> "Whip";
-                case 6 -> "Heavy Slash";
-                case 7 -> "Double Whip";
-                case 8 -> "Heavy Slashes";
-                case 9 -> "Heavy Slashes with Slam";
-                case 10 -> "Three Strikes Combo";
-                case 11 -> "Double Whip and Heavy Slashes with Slam";
-                case 12 -> "VENGEANCE";
-                default -> "Unknown";
-            };
-            for (Player player : serverLevel.players()) {
-                player.displayClientMessage(Component.literal(attackName), true);
-            }
-        }
     }
 
     public void setVengeanceMeter(int value) {
@@ -273,6 +328,15 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
         entityData.define(VARIANT, 0);
         entityData.define(ATTACK_TYPE, BITE);
         entityData.define(VENGEANCE_METER_VALUE, 0);
+        entityData.define(PAUSE_SUMMON_ANIM, false);
+    }
+
+    public boolean isSummonAnimPaused() {
+        return entityData.get(PAUSE_SUMMON_ANIM);
+    }
+
+    public void setSummonAnimPaused(boolean paused) {
+        entityData.set(PAUSE_SUMMON_ANIM, paused);
     }
 
     public int getVariant() {
@@ -292,28 +356,62 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     }
 
     public void addVengeance(int amount) {
-        entityData.set(VENGEANCE_METER_VALUE, Mth.clamp(getVengeanceMeterValue() + amount, 0, getVengeanceConfig().vengeanceFireMark.get()));
+        int maxMark = getVengeanceConfig().vengeanceFireMark.get();
+        int oldVal = getVengeanceMeterValue();
+        int newVal = Mth.clamp(oldVal + amount, 0, maxMark);
+        entityData.set(VENGEANCE_METER_VALUE, newVal);
+
+        if (!level().isClientSide && newVal != oldVal && getVengeanceConfig().announceMeterStatus.get()) {
+            announceVengeanceToContributors(newVal, maxMark);
+        }
+    }
+
+    private void announceVengeanceToContributors(int current, int max) {
+        if (!(level() instanceof ServerLevel serverLevel)) return;
+
+        Component messageComponent = Component.literal("Commander Vengeance: " + current + " / " + max)
+                .withStyle(ChatFormatting.DARK_RED);
+        ClientboundSetActionBarTextPacket packet = new ClientboundSetActionBarTextPacket(messageComponent);
+
+        for (UUID uuid : vengeanceContributors.keySet()) {
+            if (serverLevel.getEntity(uuid) instanceof ServerPlayer serverPlayer
+                    && serverPlayer.isAlive()
+                    && serverPlayer.distanceToSqr(this) <= 10000.0d) {
+                serverPlayer.connection.send(packet);
+            }
+        }
     }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurt(source, amount);
+
+        if (isDormant()) return false;
+
+        if (isAttacking() && getAttackType() == VENGEANCE) return false;
+
+        if (source.getDirectEntity() instanceof Projectile && isAttacking()
+                && (getAttackType() == STUN_ROAR || getAttackType() == SPIT_FIRE || getAttackType() == SUMMON)) return false;
+
+        float cap = getCombatConfig().damageCap.get().floatValue();
+        if (amount > cap) amount = cap;
+
         int vengeanceMeterMultiplier = 0;
         if (source.getDirectEntity() instanceof Projectile) {
             amount *= 0.5f;
             vengeanceMeterMultiplier = 1;
         }
 
-        if (source.getDirectEntity() instanceof Projectile && isAttacking() && (getAttackType() == STUN_ROAR || getAttackType() == SPIT_FIRE || getAttackType() == SUMMON)) {
-            return false;
-        }
-
         boolean damaged = super.hurt(source, amount);
         if (damaged) {
-            invulnerableTime = Math.max(invulnerableTime, 20);
-            hurtTime = Math.max(hurtTime, 15);
-            addVengeance(1);
-            if (source.getDirectEntity() instanceof Projectile) {
-                addVengeance(vengeanceMeterMultiplier);
+            if (!(source.getDirectEntity() instanceof Projectile)) {
+                invulnerableTime = Math.max(invulnerableTime, 20);
+                hurtTime = Math.max(hurtTime, 15);
+            }
+            // Only stack Vengeance when an actual LivingEntity attacks the Commander (ignore passive fire/fall ticks!)
+            if (source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof IShardLizard)) {
+                recordVengeanceContribution(attacker, 1 + vengeanceMeterMultiplier);
+                addVengeance(1 + vengeanceMeterMultiplier);
             }
         }
         return damaged;
@@ -338,7 +436,7 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new SLCommanderAttackGoal(this));
+        goalSelector.addGoal(1, new SLCommanderAttackGoal(this, 1.5f));
         goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 1.1D));
         goalSelector.addGoal(3, new RandomLookAroundGoal(this));
 
@@ -356,27 +454,55 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 100.0f)
-                .add(Attributes.ARMOR, 17.0f)
-                .add(Attributes.ARMOR_TOUGHNESS, 2.0f)
-                .add(Attributes.ATTACK_DAMAGE, 7.0f)
+                .add(Attributes.MAX_HEALTH, 350.0f)
+                .add(Attributes.ARMOR, 24.0f)
+                .add(Attributes.ARMOR_TOUGHNESS, 8.0f)
+                .add(Attributes.ATTACK_DAMAGE, 10.0f)
                 .add(Attributes.ATTACK_SPEED, 1.0f)
                 .add(Attributes.ATTACK_KNOCKBACK, 0.001f)
                 .add(Attributes.FOLLOW_RANGE, 50.0f)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0f)
-                .add(Attributes.MOVEMENT_SPEED, 0.1f);
+                .add(Attributes.MOVEMENT_SPEED, 0.16f);
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide) setUpAnimationStates();
-        if (isDying()) return;
-        if (isAttacking() && (getAttackType() == STUN_ROAR || getAttackType() == SPIT_FIRE || getAttackType() == SUMMON)) {
+        // Safety guard: ensure Commander is never stuck invulnerable when active and not in VENGEANCE
+        if (!level().isClientSide && isActive() && !(isAttacking() && getAttackType() == VENGEANCE)) {
+            if (isInvulnerable()) {
+                setInvulnerable(false);
+            }
+        }
+        if (!level().isClientSide) {
+            if (stunRoarCooldownTicks > 0) stunRoarCooldownTicks--;
+            if (summonCooldownTicks > 0) summonCooldownTicks--;
+        }
+        if (!level().isClientSide && isActive() && !isAttacking()) {
+            if (getTarget() == null || !getTarget().isAlive()) {
+                if (!getInActiveRulesConfig().remainAwake.get()) {
+                    noTargetSleepTicks++;
+                    if (noTargetSleepTicks >= SLEEP_AFTER_NO_TARGET_TICKS) {
+                        noTargetSleepTicks = 0;
+                        setIsAttacking(false);
+                        setBossState(INACTIVE);
+                        if (homePos != null) {
+                            moveToBlockPos(homePos);
+                            getNavigation().stop();
+                        }
+                    }
+                }
+            } else {
+                noTargetSleepTicks = 0;
+            }
+        }
+        if (isAttacking() && getAttackType() == SUMMON && isSummonAnimPaused()) {
+            attackAnimTicks = 29;
+        }
+        if (isAttacking() && (getAttackType() == STUN_ROAR || getAttackType() == SPIT_FIRE || getAttackType() == SUMMON || getAttackType() == VENGEANCE)) {
             getNavigation().stop();
             setDeltaMovement(getDeltaMovement().x * 0.1D, getDeltaMovement().y, getDeltaMovement().z * 0.1D);
         }
-        if (isAttacking()) advanceAttackAnimation();
     }
 
     public void setUpAnimationStates() {
@@ -398,6 +524,22 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
         }
 
         if (isAttacking()) {
+            if (getAttackType() == SUMMON) {
+                if (isSummonAnimPaused()) {
+                    // Stop all states so setupAnim() can lock frame 29.2 directly
+                    for (AnimationState state : getAnimationStates()) {
+                        state.stop();
+                    }
+                    return;
+                } else if (!summonAnimationState.isStarted() && attackAnimTicks >= 29) {
+                    // Resume smoothly from tick 29 once unpaused!
+                    for (AnimationState state : getAnimationStates()) {
+                        state.stop();
+                    }
+                    summonAnimationState.start(tickCount - 29);
+                    return;
+                }
+            }
             playOnlyAnimation(getActiveAttackAnimation());
             return;
         }

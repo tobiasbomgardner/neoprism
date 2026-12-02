@@ -4,7 +4,7 @@ import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.weirdninja9.neo_prism.NeoPrism;
-import net.weirdninja9.neo_prism.entity.ModEntities;
+import net.weirdninja9.neo_prism.init.ModEntities;
 import net.weirdninja9.neo_prism.entity.entities.mobs.miniboss.ShardLizardCommander;
 import net.weirdninja9.neo_prism.entity.entities.mobs.shardlizards.*;
 

@@ -11,6 +11,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlac
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.weirdninja9.neo_prism.init.ModProcessors;
 
 public class NoWaterInStructureProcessor extends StructureProcessor {
     public static final Codec<NoWaterInStructureProcessor> CODEC = Codec.unit(NoWaterInStructureProcessor::new);

@@ -16,7 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.weirdninja9.neo_prism.NeoPrism;
 import net.weirdninja9.neo_prism.config.ModConfigHandler;
-import net.weirdninja9.neo_prism.effects.ModEffects;
+import net.weirdninja9.neo_prism.init.ModEffects;
 import net.weirdninja9.neo_prism.entity.ai.shard_lizards.goals.mobs.slasher.SLSlasherAttackGoal;
 import net.weirdninja9.neo_prism.entity.entities.origins.AbstractShardLizard;
 import net.weirdninja9.neo_prism.entity.entities.origins.IShardLizard;
