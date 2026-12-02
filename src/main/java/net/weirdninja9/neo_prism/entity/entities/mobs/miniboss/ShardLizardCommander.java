@@ -248,7 +248,7 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
             case HEAVY_SLASHES_W_SLAM -> new float[] {24.0f, 30.0f, 40.0f};
             case THREE_STRIKES_COMBO -> new float[] {24.0f, 29.0f, 39.0f};
             case DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM -> new float[] {24.0f, 29.0f, 39.0f, 44.0f, 55.0f};
-            case VENGEANCE -> new float[] {313.4f};
+            case VENGEANCE -> new float[] {250.8f};
             default -> new float[] {};
         };
     }
@@ -267,7 +267,7 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
             case HEAVY_SLASHES_W_SLAM -> 55.0f;
             case THREE_STRIKES_COMBO -> 65.0f;
             case DOUBLE_WHIP_HEAVY_SLASHES_W_SLAM -> 70.0f;
-            case VENGEANCE -> 325.0f;
+            case VENGEANCE -> 285.0f;
             default -> 0.0f;
         };
     }
@@ -297,10 +297,14 @@ public class ShardLizardCommander extends IAnimatedMiniBoss implements IShardLiz
         return scaled;
     }
 
+    /** [0] = 175.0f (Lift Start)
+     * <p>[1] = 220.0f (Lift End)
+     * <p>[2] = 230.0f (Go Invisible & Teleport Home)
+     * <p>[3] = 240.0f (Become Visible Again)
+     */
     public float[] getEffectTicks() {
         if (getAttackType() == VENGEANCE) {
-            return new float[] {175.0f, 220.0f, 230.0f};
-            //175.0f start lift, 220.0f stop lift and make invisible, 230.0f tp.
+            return new float[] {175.0f, 220.0f, 230.0f, 240.0f};
         } else {
             return new float[] {};
         }

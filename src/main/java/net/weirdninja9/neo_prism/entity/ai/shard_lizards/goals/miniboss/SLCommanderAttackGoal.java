@@ -57,8 +57,7 @@ public class SLCommanderAttackGoal extends Goal {
     private double liftStartY = 0.0d;
     private boolean liftStarted = false;
     private boolean wentInvisible = false;
-    private boolean teleported = false;
-    private LivingEntity vengeanceTarget = null;
+    private boolean becameVisible = false;
 
     // Special attacks cooldowns
     private int stunRoarCooldownTicks = 0;
@@ -210,8 +209,7 @@ public class SLCommanderAttackGoal extends Goal {
         facingLocked = false;
         liftStarted = false;
         wentInvisible = false;
-        teleported = false;
-        vengeanceTarget = null;
+        becameVisible = false;
         commander.setSummonAnimPaused(false);
         commander.triggerAbilityCooldown(attackType);
 
@@ -464,12 +462,16 @@ public class SLCommanderAttackGoal extends Goal {
         Vec3 beamDir = beamLength > 0.001d ? beamVec.normalize() : flatForward;
 
         // 3. Fill the angled corridor from mouthPos to endPos with custom FLAME particles
+        // Choose Soul Flame at <= 25% HP, otherwise regular Flame
+        boolean isSoulPhase = commander.getHealth() <= commander.getMaxHealth() * 0.25f;
+        var flameParticle = isSoulPhase ? ModParticles.SOUL_FLAME.get() : ModParticles.FLAME.get();
+
         int steps = Math.max(1, (int) (beamLength * 2.5d));
         for (int i = 0; i <= steps; i++) {
             double dist = (beamLength * i) / steps;
             Vec3 point = mouthPos.add(beamDir.scale(dist));
             serverLevel.sendParticles(
-                    ModParticles.FLAME.get(),
+                    flameParticle,
                     point.x, point.y, point.z,
                     2, 0.35d, 0.35d, 0.35d, 0.02d
             );
@@ -482,11 +484,14 @@ public class SLCommanderAttackGoal extends Goal {
                 e -> e != commander && e.isAlive() && !(e instanceof IShardLizard)
         );
 
+        // Damage & ignite any non-Shard-Lizard entity inside the flame corridor
+        float soulDamageMult = isSoulPhase ? 2.0f : 1.0f;
+
         for (LivingEntity victim : victims) {
             if (isInsideFlameCorridor(victim, mouthPos, beamDir, beamLength, 1.35d)) {
                 victim.setSecondsOnFire(4);
                 if (animTick % 5 == 0) {
-                    float fireDmg = (float) (4.0f * commander.getCombatConfig().spitFireDamageMultiplier.get());
+                    float fireDmg = (float) (4.0f * commander.getCombatConfig().spitFireDamageMultiplier.get() * soulDamageMult);
                     victim.hurt(commander.damageSources().inFire(), fireDmg);
                 }
             }
@@ -508,43 +513,52 @@ public class SLCommanderAttackGoal extends Goal {
      **/
     private void tickVengeance(int animTick) {
         if (!(commander.level() instanceof ServerLevel serverLevel)) return;
-        float[] effectTicks = commander.getEffectTicks(); // {175.0f, 220.0f, 230.0f}
-        float liftStartTick = effectTicks[0];
-        float invisibleTick = effectTicks[1];
-        float teleportTick  = effectTicks[2];
+
+        float[] effectTicks = commander.getEffectTicks(); // {175.0f, 220.0f, 230.0f, 240.0f}
+        float liftStartTick   = effectTicks[0];
+        float liftEndTick     = effectTicks[1];
+        float tpInvisibleTick = effectTicks[2];
+        float reappearTick    = effectTicks[3];
+
         // 175.0 -> 220.0: Lift ~5 blocks into the air
-        if (animTick >= liftStartTick && animTick < invisibleTick) {
+        if (animTick >= liftStartTick && animTick < liftEndTick) {
             if (!liftStarted) {
                 liftStarted = true;
                 liftStartY = commander.getY();
                 commander.setNoGravity(true);
             }
-            float progress = Mth.clamp((animTick - liftStartTick) / (invisibleTick - liftStartTick), 0.0f, 1.0f);
+            float progress = Mth.clamp((animTick - liftStartTick) / (liftEndTick - liftStartTick), 0.0f, 1.0f);
             double targetY = liftStartY + (5.0d * progress);
             commander.setDeltaMovement(0.0d, (targetY - commander.getY()) * 0.4d, 0.0d);
         }
 
-        // 220.0: Stop lifting and turn invisible
-        if (animTick >= invisibleTick && !wentInvisible) {
-            wentInvisible = true;
+        // 220.0 -> 230.0: Stop lifting and hover
+        if (animTick >= liftEndTick && animTick < tpInvisibleTick) {
             commander.setDeltaMovement(Vec3.ZERO);
-            commander.setInvisible(true);
         }
 
-        // 230.0: Teleport ~1.5 blocks in front of the top Vengeance contributor & become visible
-        if (animTick >= teleportTick && !teleported) {
-            teleported = true;
+        // 230.0: Go invisible and teleport to HOME
+        if (animTick >= tpInvisibleTick && !wentInvisible) {
+            wentInvisible = true;
+            commander.setDeltaMovement(Vec3.ZERO);
             commander.setNoGravity(false);
+            commander.setInvisible(true);
+
+            BlockPos home = commander.getHomePos();
+            if (home != null) {
+                commander.teleportTo(home.getX() + 0.5d, home.getY(), home.getZ() + 0.5d);
+            }
+        }
+
+        // 240.0: Become visible once more at HOME
+        if (animTick >= reappearTick && !becameVisible) {
+            becameVisible = true;
             commander.setInvisible(false);
 
-            vengeanceTarget = commander.getTopVengeanceTarget(serverLevel);
-            if (vengeanceTarget != null && vengeanceTarget.isAlive()) {
-                Vec3 targetLook = Vec3.directionFromRotation(0.0f, vengeanceTarget.getYRot()).normalize();
-                Vec3 tpPos = vengeanceTarget.position().add(targetLook.scale(1.5d));
-                commander.teleportTo(tpPos.x, vengeanceTarget.getY(), tpPos.z);
-                // Face the target immediately
-                double dx = vengeanceTarget.getX() - commander.getX();
-                double dz = vengeanceTarget.getZ() - commander.getZ();
+            LivingEntity lookTarget = commander.getTarget();
+            if (lookTarget != null && lookTarget.isAlive()) {
+                double dx = lookTarget.getX() - commander.getX();
+                double dz = lookTarget.getZ() - commander.getZ();
                 float faceYaw = (float) (Mth.atan2(dz, dx) * (180.0d / Math.PI)) - 90.0f;
                 commander.setYRot(faceYaw);
                 commander.yBodyRot = faceYaw;
@@ -552,12 +566,18 @@ public class SLCommanderAttackGoal extends Goal {
             }
         }
 
-        // 313.4: Land the Vengeance strike + Screen Shake + clear Paralysis + reset Meter
-        float strikeTick = commander.getAttackDamageTick()[0]; // 313.4f
-        if (hitIndex == 0 && animTick >= strikeTick) {
+        // 250.8 (Action Tick): 30-block Soul Fire floor + giant hemisphere + violent screen shake + 10 true damage to all non-Shard-Lizards
+        float actionTick = commander.getAttackDamageTick()[0]; // 250.8f
+        if (hitIndex == 0 && animTick >= actionTick) {
             hitIndex++;
+            commander.setInvisible(false);
+            commander.setNoGravity(false);
 
-            float shakeRadius = 24.0f;
+            double blastRadius = 30.0d;
+            double blastRadiusSqr = blastRadius * blastRadius;
+
+            // 1. Violent Screen Shake for all players within 45 blocks
+            float shakeRadius = 45.0f;
             List<Player> nearbyPlayers = serverLevel.getEntitiesOfClass(
                     Player.class,
                     commander.getBoundingBox().inflate(shakeRadius),
@@ -568,23 +588,77 @@ public class SLCommanderAttackGoal extends Goal {
                         serverLevel,
                         player.position(),
                         shakeRadius,
-                        1.4f, // magnitude
-                        20,   // duration
-                        10    // fadeDuration
+                        3.2f, // Violent magnitude
+                        30,   // 1.5s full intensity
+                        15    // 0.75s smooth fadeout
                 );
             }
 
-            LivingEntity victim = vengeanceTarget != null && vengeanceTarget.isAlive()
-                    ? vengeanceTarget
-                    : commander.getTarget();
+            // 2. Spawn 30-block Soul Fire ground carpet + giant Soul Fire hemisphere dome
+            spawnVengeanceNova(serverLevel, commander.getX(), commander.getY(), commander.getZ(), blastRadius);
 
-            if (victim != null && victim.isAlive()) {
-                float dmg = commander.getCurrentAttackDamage()[0];
+            // 3. Deal 10.0 true damage to EVERY non-Shard-Lizard entity within 30 blocks
+            List<LivingEntity> victims = serverLevel.getEntitiesOfClass(
+                    LivingEntity.class,
+                    commander.getBoundingBox().inflate(blastRadius),
+                    e -> e != commander && e.isAlive() && !(e instanceof IShardLizard)
+                            && commander.distanceToSqr(e) <= blastRadiusSqr
+            );
+
+            float dmg = commander.getCurrentAttackDamage()[0]; // Flat 10.0f
+            for (LivingEntity victim : victims) {
+                victim.setSecondsOnFire(5);
                 victim.hurt(ModDamageTypes.vengeanceDamage(serverLevel, commander), dmg);
-                victim.removeEffect(ModEffects.PARALYSIS.get());
             }
 
             commander.clearVengeanceTracking();
+        }
+    }
+
+    private void spawnVengeanceNova(ServerLevel serverLevel, double centerX, double centerY, double centerZ, double radius) {
+        var soulParticle = ModParticles.SOUL_FLAME.get();
+
+        // Part A: Fill the 30-block circular arena floor at the Commander's Y-level with Soul Fire
+        int radialRings = 18;
+        for (int rStep = 1; rStep <= radialRings; rStep++) {
+            double r = (radius * rStep) / radialRings;
+            int circumferencePoints = Math.max(12, (int) Math.round(2.0d * Math.PI * r * 0.85d));
+            for (int i = 0; i < circumferencePoints; i++) {
+                double angle = (2.0d * Math.PI * i) / circumferencePoints;
+                double px = centerX + Math.cos(angle) * r;
+                double pz = centerZ + Math.sin(angle) * r;
+                serverLevel.sendParticles(
+                        soulParticle,
+                        px, centerY + 0.15d, pz,
+                        1, 0.15d, 0.05d, 0.15d, 0.01d
+                );
+            }
+        }
+
+        // Part B: Giant expanding Soul Fire hemisphere dome centered on the Commander
+        int latitudeRings = 22;
+        int maxEquatorialPts = 72;
+        double domeOutwardSpeed = 0.85d;
+
+        for (int lat = 0; lat <= latitudeRings; lat++) {
+            double phi = (Math.PI * 0.5d * lat) / latitudeRings;
+            double dirY = Math.cos(phi);
+            double horizRadius = Math.sin(phi);
+            int pointsInRing = Math.max(1, (int) Math.round(maxEquatorialPts * horizRadius));
+
+            for (int lon = 0; lon < pointsInRing; lon++) {
+                double theta = (2.0d * Math.PI * lon) / pointsInRing;
+                double dirX = horizRadius * Math.cos(theta);
+                double dirZ = horizRadius * Math.sin(theta);
+
+                serverLevel.sendParticles(
+                        soulParticle,
+                        centerX, centerY + 0.2d, centerZ,
+                        0,
+                        dirX, dirY, dirZ,
+                        domeOutwardSpeed
+                );
+            }
         }
     }
 

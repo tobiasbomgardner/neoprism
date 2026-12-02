@@ -127,7 +127,6 @@ public class ShardLizardCommanderRenderer extends MobRenderer<ShardLizardCommand
                 }
                 return lastActivationBrightness;
             }
-            // If activation ended before tick 70.0, smoothly finish fading down to BASE_BRIGHTNESS over 25 ticks
             if (wasActivating) {
                 if (Float.compare(wakeFadeStartAge, 0.0f) == -1) {
                     wakeFadeStartAge = ageInTicks;
@@ -157,16 +156,7 @@ public class ShardLizardCommanderRenderer extends MobRenderer<ShardLizardCommand
                         return evaluatePulseWithTransition(t, 10.0f, 50.0f);
 
                     case ShardLizardCommander.VENGEANCE:
-                        if (Float.compare(t, 150.0f) != -1) {
-                            if (Float.compare(t, 235.0f) != 1) {
-                                return evaluatePulseWithTransition(t, 155.0f, 230.0f);
-                            }
-                        }
-                        if (Float.compare(t, 313.4f) != -1) {
-                            float fadeProgress = Mth.clamp((t - 313.4f) / (325.0f - 313.4f), 0.0f, 1.0f);
-                            return Mth.lerp(fadeProgress, MAX_BRIGHTNESS, BASE_BRIGHTNESS);
-                        }
-                        return BASE_BRIGHTNESS;
+                        return evaluatePulseWithTransition(t, 155.0f, 260.0f);
 
                     default:
                         return BASE_BRIGHTNESS;
