@@ -129,7 +129,7 @@ public class ShardLizardCommanderModel<T extends ShardLizardCommander> extends H
 
 		PartDefinition flap = bottom_right_arm.addOrReplaceChild("flap", CubeListBuilder.create(), PartPose.offset(-3.6F, 12.2F, -3.8F));
 
-		PartDefinition flap_r1 = flap.addOrReplaceChild("flap_r1", CubeListBuilder.create().texOffs(24, 119).addBox(-4.0F, -1.0F, -4.0F, 8.0F, 1.0F, 8.0F, new CubeDeformation(0.1F)), PartPose.offsetAndRotation(3.61F, 0.1946F, -0.635F, -0.3491F, 0.0F, 0.0F));
+		PartDefinition flap_r1 = flap.addOrReplaceChild("flap_r1", CubeListBuilder.create().texOffs(91, 119).addBox(-4.0F, -1.0F, -4.0F, 8.0F, 1.0F, 8.0F, new CubeDeformation(0.1F)), PartPose.offsetAndRotation(3.61F, 0.1946F, -0.635F, -0.3491F, 0.0F, 0.0F));
 
 		PartDefinition broken_prismatic_eye = bottom_right_arm.addOrReplaceChild("broken_prismatic_eye", CubeListBuilder.create(), PartPose.offset(0.0265F, 6.7591F, -2.3432F));
 
